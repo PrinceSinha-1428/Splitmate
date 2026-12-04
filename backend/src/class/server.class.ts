@@ -57,6 +57,17 @@ export class Server {
             return;
           }
        
+          // Client errors raised by Express/body-parser (malformed JSON, payload too large, ...)
+          const status = (error as { status?: unknown })?.status;
+          if (typeof status === "number" && status >= 400 && status < 500) {
+            res.status(status).json({
+              message: (error as { expose?: boolean }).expose
+                ? (error as Error).message
+                : "Bad request",
+            });
+            return;
+          }
+
            console.error(error);
        
            res.status(500).json({
