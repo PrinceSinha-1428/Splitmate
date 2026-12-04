@@ -90,14 +90,39 @@ export class Server {
 
    };
 
+   private isBuilt = false;
+   private dbReady?: Promise<void>;
+
+   /** Configures the Express app once and returns it (used by listen() and by the Vercel function). */
+   public build(): Express {
+      if (!this.isBuilt) {
+         this.configureMiddlewares();
+         this.configureRoutes();
+         this.isBuilt = true;
+      }
+      return this.app;
+   }
+
+   /** Connects and syncs the database once; later calls reuse the same promise. */
+   public connectDatabase(): Promise<void> {
+      if (!this.dbReady) {
+         this.dbReady = (async () => {
+            await sequelize.authenticate();
+            console.log('Connected Database Successfully');
+            await sequelize.sync();
+            console.log('Tables created Successfully');
+         })().catch((error) => {
+            this.dbReady = undefined;
+            throw error;
+         });
+      }
+      return this.dbReady;
+   }
+
    public listen (): void {
-      this.configureMiddlewares();
-      this.configureRoutes();
+      this.build();
       this.httpServer = this.app.listen(this.backend.port, '0.0.0.0', async () => {
-         await sequelize.authenticate();
-         console.log('Connected Database Successfully');
-         await sequelize.sync();
-         console.log('Tables created Successfully')
+         await this.connectDatabase();
          console.log(`Server is running at ${this.backend.url}`)
       });
       this.configureGracefulShutdown();
