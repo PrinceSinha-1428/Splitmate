@@ -19,6 +19,9 @@ export class Server {
    private configureMiddlewares(): void {
       this.app.use(express.json());
       this.app.use(express.urlencoded({ extended: true }));
+   }
+
+   private configureErrorHandler(): void {
       this.app.use(
          (
            error: unknown,
@@ -98,6 +101,7 @@ export class Server {
       if (!this.isBuilt) {
          this.configureMiddlewares();
          this.configureRoutes();
+         this.configureErrorHandler();
          this.isBuilt = true;
       }
       return this.app;
