@@ -1,7 +1,8 @@
 {
   "compilerOptions": {
     "target": "es2025",
-    "module": "es2022",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
     "noImplicitReturns": false,
     "noImplicitAny": false,
     "noUnusedLocals": true,
