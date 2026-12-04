@@ -1,0 +1,105 @@
+import express, { Express, Request, Response } from "express";
+import { Backend } from "./backend.class";
+import { Server as HttpServer } from 'http';
+import { sequelize } from "../config/database";
+import '../models'
+import { AuthError } from "../services/auth.service";
+import apiRoutes from "../routes/index.route";
+import { ExpenseError } from "../services/expense.service";
+import { PaymentError } from "../services/payment.service";
+import { NotificationError } from "../services/notification.service";
+
+export class Server {
+   private readonly app: Express;
+   private httpServer?: HttpServer;
+   constructor(private readonly backend: Backend){
+      this.app = express()
+   }
+
+   private configureMiddlewares(): void {
+      this.app.use(express.json());
+      this.app.use(express.urlencoded({ extended: true }));
+      this.app.use(
+         (
+           error: unknown,
+           req: express.Request,
+           res: express.Response,
+           next: express.NextFunction
+         ) => {
+           if (error instanceof AuthError) {
+             res.status(error.statusCode).json({
+               message: error.message,
+             });
+             return;
+           }
+
+           if (error instanceof ExpenseError) {
+            res.status(error.statusCode).json({
+              message: error.message,
+            });
+            return;
+          }
+
+          if (error instanceof PaymentError) {
+            res.status(error.statusCode).json({
+              message: error.message,
+            });
+            return;
+          }
+
+          if (error instanceof NotificationError) {
+            res.status(error.statusCode).json({
+              message: error.message,
+            });
+            return;
+          }
+       
+           console.error(error);
+       
+           res.status(500).json({
+             message: "Internal server error",
+           });
+         }
+       );
+   }
+   private configureRoutes(): void {
+      this.app.get("/", (req: Request, res: Response) => {
+         return res.status(200).json({
+            success: true,
+            message: "Splitwiser backend is running"
+         })
+      })
+      this.app.use("/api", apiRoutes);
+   }
+
+   private configureGracefulShutdown(): void {
+      const shutDown = (signal: string) => {
+         console.log(`\n${signal} recieved, Starting graceful shutdown...`);
+         if(!this.httpServer){
+            process.exit(0);
+         };
+
+         this.httpServer.close(() => {
+            console.log('Server Closed');
+            process.exit(0);
+         });
+      }
+
+      process.on('SIGTERM', () => shutDown('SIGTERM'));
+      process.on('SIGINT', () => shutDown('SIGINT'));
+
+   };
+
+   public listen (): void {
+      this.configureMiddlewares();
+      this.configureRoutes();
+      this.httpServer = this.app.listen(this.backend.port, '0.0.0.0', async () => {
+         await sequelize.authenticate();
+         console.log('Connected Database Successfully');
+         await sequelize.sync();
+         console.log('Tables created Successfully')
+         console.log(`Server is running at ${this.backend.url}`)
+      });
+      this.configureGracefulShutdown();
+   }
+}
