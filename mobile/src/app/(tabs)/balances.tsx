@@ -627,25 +627,28 @@ export default function BalanceScreen() {
                 </View>
               </View>
 
-              <View className="mt-4 flex-row justify-between border-t border-line pt-3">
-                <View>
-                  <Text className="text-xs text-faint">
-                    You owe
-                  </Text>
-                  <Text className="mt-1 text-sm font-medium text-danger">
-                    {formatAmount(balance.youOwe)}
-                  </Text>
-                </View>
+              {/* Nothing outstanding either way: the "settled up" label says it all. */}
+              {balance.youOwe > 0 || balance.theyOwe > 0 ? (
+                <View className="mt-4 flex-row justify-between border-t border-line pt-3">
+                  <View>
+                    <Text className="text-xs text-faint">
+                      You owe
+                    </Text>
+                    <Text className="mt-1 text-sm font-medium text-danger">
+                      {formatAmount(balance.youOwe)}
+                    </Text>
+                  </View>
 
-                <View className="items-end">
-                  <Text className="text-xs text-faint">
-                    Owes you
-                  </Text>
-                  <Text className="mt-1 text-sm font-medium text-accent">
-                    {formatAmount(balance.theyOwe)}
-                  </Text>
+                  <View className="items-end">
+                    <Text className="text-xs text-faint">
+                      Owes you
+                    </Text>
+                    <Text className="mt-1 text-sm font-medium text-accent">
+                      {formatAmount(balance.theyOwe)}
+                    </Text>
+                  </View>
                 </View>
-              </View>
+              ) : null}
 
               {balance.canSettle > 0 ? (
                 <Pressable
