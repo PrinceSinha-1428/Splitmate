@@ -1,6 +1,7 @@
 import { useThemeColors } from "@/context/ThemeContext";
 import { useEffect } from "react";
-import { View, ActivityIndicator } from "react-native";
+import { View, ActivityIndicator, Pressable } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tabs } from "expo-router";
@@ -53,6 +54,29 @@ export default function AppTabs() {
           fontSize: 11,
           fontWeight: "600",
         },
+        // A plain button: the default one draws a large grey ripple on
+        // Android every time a tab is pressed.
+        tabBarButton: ({
+          children,
+          onPress,
+          onLongPress,
+          style,
+          accessibilityLabel,
+          accessibilityState,
+          testID,
+        }) => (
+          <Pressable
+            accessibilityRole="tab"
+            accessibilityLabel={accessibilityLabel}
+            accessibilityState={accessibilityState}
+            testID={testID}
+            onPress={onPress}
+            onLongPress={onLongPress ?? undefined}
+            style={style as StyleProp<ViewStyle>}
+          >
+            {children}
+          </Pressable>
+        ),
       }}
     >
       <Tabs.Screen
