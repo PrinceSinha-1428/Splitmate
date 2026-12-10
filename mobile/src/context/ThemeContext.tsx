@@ -60,7 +60,7 @@ async function storeMode(mode: ThemeMode): Promise<void> {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const { setColorScheme } = useColorScheme();
+  const { colorScheme, setColorScheme } = useColorScheme();
   // The app has always been dark, so that stays the default.
   const [mode, setModeState] = useState<ThemeMode>("dark");
 
@@ -82,10 +82,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setMode = (next: ThemeMode) => {
     setModeState(next);
+    setColorScheme(next);
     storeMode(next).catch(() => {});
   };
 
-  const isDark = mode === "dark";
+  // Read the scheme NativeWind is actually rendering, not the requested
+  // mode, so icon/tab-bar colors change in the same frame as the styles.
+  const isDark = (colorScheme ?? mode) === "dark";
 
   return (
     <ThemeContext.Provider
