@@ -1,6 +1,10 @@
+import { SkeletonCard } from "@/components/skeleton";
+import { useThemeColors } from "@/context/ThemeContext";
 import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
+  Modal,
+  Pressable,
   View,
   Text,
   ScrollView,
@@ -102,6 +106,7 @@ const getExpenseArray = (data: any): Expense[] => {
 };
 
 export default function Activity() {
+  const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const { user } = useUser();
 
@@ -109,6 +114,36 @@ export default function Activity() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [expenseToDelete, setExpenseToDelete] = useState<Expense | null>(
+    null
+  );
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  const deleteExpense = async () => {
+    if (!expenseToDelete) {
+      return;
+    }
+
+    const expenseId = normalizeId(expenseToDelete.id);
+    setDeleting(true);
+    setDeleteError("");
+
+    try {
+      await api.delete(`/expenses/${expenseId}`);
+
+      setExpenses((current) =>
+        current.filter((item) => normalizeId(item.id) !== expenseId)
+      );
+      setExpenseToDelete(null);
+    } catch (err: any) {
+      setDeleteError(
+        err?.message || "Unable to delete this expense. Please try again."
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const people: Person[] = [
     {
@@ -231,7 +266,7 @@ export default function Activity() {
   );
 
   return (
-    <View className="flex-1 bg-primary">
+    <View className="flex-1 bg-app">
       <ScrollView
         contentContainerStyle={{
           paddingTop: insets.top + 18,
@@ -244,57 +279,56 @@ export default function Activity() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => loadExpenses(true)}
-            tintColor="#35D07F"
-            colors={["#35D07F"]}
-            progressBackgroundColor="#111B2E"
+            tintColor={c.accent}
+            colors={[c.accent]}
+            progressBackgroundColor={c.card}
           />
         }
       >
         <View className="mb-6">
-          <Text className="text-3xl font-bold text-white">Activity</Text>
-          <Text className="mt-1 text-sm text-slate-400">
+          <Text className="text-3xl font-bold text-ink">Activity</Text>
+          <Text className="mt-1 text-sm text-muted">
             Your recent shared expenses
           </Text>
         </View>
 
         {loading ? (
-          <View className="items-center py-12">
-            <ActivityIndicator size="large" color="#35D07F" />
-            <Text className="mt-3 text-sm text-slate-400">
-              Loading activity...
-            </Text>
+          <View accessibilityLabel="Loading activity">
+            {[1, 2, 3].map((item) => (
+              <SkeletonCard key={item} />
+            ))}
           </View>
         ) : error ? (
-          <View className="items-center rounded-3xl border border-slate-800 bg-slate-900 px-6 py-10">
+          <View className="items-center rounded-3xl border border-line bg-card px-6 py-10">
             <Ionicons
               name="alert-circle-outline"
               size={32}
-              color="#F87171"
+              color={c.danger}
             />
-            <Text className="mt-3 text-center text-sm text-red-300">
+            <Text className="mt-3 text-center text-sm text-danger">
               {error}
             </Text>
             <Text
-              className="mt-3 text-sm font-semibold text-emerald-400"
+              className="mt-3 text-sm font-semibold text-accent"
               onPress={() => loadExpenses()}
             >
               Try again
             </Text>
           </View>
         ) : expenses.length === 0 ? (
-          <View className="items-center rounded-3xl border border-slate-800 bg-slate-900 px-6 py-10">
-            <View className="mb-4 h-16 w-16 items-center justify-center rounded-full bg-slate-800">
+          <View className="items-center rounded-3xl border border-line bg-card px-6 py-10">
+            <View className="mb-4 h-16 w-16 items-center justify-center rounded-full bg-raised">
               <Ionicons
                 name="receipt-outline"
                 size={30}
-                color="#35D07F"
+                color={c.accent}
               />
             </View>
 
-            <Text className="text-lg font-bold text-white">
+            <Text className="text-lg font-bold text-ink">
               No expenses yet
             </Text>
-            <Text className="mt-2 text-center text-sm text-slate-400">
+            <Text className="mt-2 text-center text-sm text-muted">
               Expenses you add will appear here with payer and split details.
             </Text>
           </View>
@@ -348,27 +382,27 @@ export default function Activity() {
             return (
               <View
                 key={normalizeId(expense.id)}
-                className="mb-4 rounded-3xl border border-slate-800 bg-slate-900 p-5"
+                className="mb-4 rounded-3xl border border-line bg-card p-5"
               >
                 <View className="mb-4 flex-row items-start justify-between">
                   <View className="mr-3 flex-1">
-                    <Text className="text-lg font-bold text-white">
+                    <Text className="text-lg font-bold text-ink">
                       {expense.description}
                     </Text>
-                    <Text className="mt-1 text-xs text-slate-400">
+                    <Text className="mt-1 text-xs text-muted">
                       {formatDate(expense.createdAt)}
                     </Text>
                   </View>
 
-                  <Text className="text-lg font-bold text-white">
+                  <Text className="text-lg font-bold text-ink">
                     ₹{formatAmount(totalAmount)}
                   </Text>
                 </View>
 
                 {expense.notes ? (
-                  <View className="mb-3 rounded-xl bg-slate-800 px-3 py-2">
-                    <Text className="text-xs text-slate-400">Notes</Text>
-                    <Text className="mt-1 text-sm text-slate-200">
+                  <View className="mb-3 rounded-xl bg-raised px-3 py-2">
+                    <Text className="text-xs text-muted">Notes</Text>
+                    <Text className="mt-1 text-sm text-ink-soft">
                       {expense.notes}
                     </Text>
                   </View>
@@ -378,11 +412,11 @@ export default function Activity() {
                   <Ionicons
                     name="person-circle-outline"
                     size={18}
-                    color="#94A3B8"
+                    color={c.muted}
                   />
-                  <Text className="ml-2 flex-1 text-sm text-slate-300">
+                  <Text className="ml-2 flex-1 text-sm text-ink-soft">
                     Paid by{" "}
-                    <Text className="font-semibold text-white">
+                    <Text className="font-semibold text-ink">
                       {payerName}
                     </Text>
                   </Text>
@@ -392,26 +426,94 @@ export default function Activity() {
                   <Ionicons
                     name="people-outline"
                     size={18}
-                    color="#94A3B8"
+                    color={c.muted}
                   />
-                  <Text className="ml-2 flex-1 text-sm text-slate-300">
+                  <Text className="ml-2 flex-1 text-sm text-ink-soft">
                     Split between {splitNames}
                   </Text>
                 </View>
 
-                <View className="flex-row items-center justify-between rounded-2xl bg-slate-800 px-4 py-3">
-                  <Text className="text-sm text-slate-300">
+                <View className="flex-row items-center justify-between rounded-2xl bg-raised px-4 py-3">
+                  <Text className="text-sm text-ink-soft">
                     Your share
                   </Text>
-                  <Text className="text-base font-bold text-emerald-400">
+                  <Text className="text-base font-bold text-accent">
                     ₹{formatAmount(yourShare)}
                   </Text>
                 </View>
+
+                {isCreatedByMe ? (
+                  <Pressable
+                    onPress={() => {
+                      setDeleteError("");
+                      setExpenseToDelete(expense);
+                    }}
+                    className="mt-3 flex-row items-center justify-center rounded-xl border border-red-500/30 bg-red-500/10 py-2.5"
+                  >
+                    <Ionicons
+                      name="trash-outline"
+                      size={15}
+                      color={c.danger}
+                    />
+                    <Text className="ml-1.5 text-xs font-semibold text-danger">
+                      Delete expense
+                    </Text>
+                  </Pressable>
+                ) : null}
               </View>
             );
           })
         )}
       </ScrollView>
+
+      <Modal
+        visible={!!expenseToDelete}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setExpenseToDelete(null)}
+      >
+        <View className="flex-1 items-center justify-center bg-black/70 px-6">
+          <View className="w-full max-w-sm rounded-3xl border border-line-strong bg-card p-6">
+            <Text className="text-center text-xl font-bold text-ink">
+              Delete "{expenseToDelete?.description}"?
+            </Text>
+
+            <Text className="mt-2 text-center text-sm leading-6 text-muted">
+              This removes the expense and everyone's share of it. This cannot
+              be undone.
+            </Text>
+
+            {deleteError ? (
+              <Text className="mt-3 text-center text-sm text-danger">
+                {deleteError}
+              </Text>
+            ) : null}
+
+            <View className="mt-5 flex-row gap-3">
+              <Pressable
+                onPress={() => setExpenseToDelete(null)}
+                disabled={deleting}
+                className="flex-1 items-center rounded-2xl border border-line-strong bg-raised py-3.5"
+              >
+                <Text className="font-semibold text-ink-soft">Cancel</Text>
+              </Pressable>
+
+              <Pressable
+                onPress={deleteExpense}
+                disabled={deleting}
+                className="flex-1 items-center rounded-2xl bg-red-500 py-3.5"
+              >
+                {deleting ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text className="font-bold text-white">Delete</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }

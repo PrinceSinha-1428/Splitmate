@@ -1,3 +1,40 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Theme tokens as "R G B" so Tailwind opacity modifiers keep working. */
+@layer base {
+  :root {
+    --app: 243 246 250;
+    --card: 255 255 255;
+    --raised: 233 238 245;
+    --raised-strong: 219 226 236;
+    --field: 248 250 252;
+    --line: 226 232 240;
+    --line-strong: 203 213 225;
+    --ink: 15 23 42;
+    --ink-soft: 51 65 85;
+    --muted: 100 116 139;
+    --faint: 148 163 184;
+    --accent: 5 150 105;
+    --danger: 225 29 72;
+    --warn: 180 83 9;
+  }
+
+  .dark:root {
+    --app: 11 18 32;
+    --card: 17 27 46;
+    --raised: 30 41 59;
+    --raised-strong: 51 65 85;
+    --field: 2 6 23;
+    --line: 30 41 59;
+    --line-strong: 51 65 85;
+    --ink: 255 255 255;
+    --ink-soft: 203 213 225;
+    --muted: 148 163 184;
+    --faint: 100 116 139;
+    --accent: 52 211 153;
+    --danger: 251 113 133;
+    --warn: 252 211 77;
+  }
+}

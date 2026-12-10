@@ -262,6 +262,7 @@ export async function getExpensesSharedWithUser(userId: string) {
            creator: creator ?? null,
            myShare: participant.shareAmount,
            paymentStatus: participant.paymentStatus,
+           paymentSubmittedAt: participant.paymentSubmittedAt,
            paidAt: participant.paidAt,
          };
        })

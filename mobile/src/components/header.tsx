@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/context/ThemeContext";
 import React, {
   useCallback,
   useEffect,
@@ -15,6 +16,9 @@ import { Entypo, Feather, Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import { api } from "@/services/api";
 import { useUser } from "@/context/UserContext";
+import { useTheme } from "@/context/ThemeContext";
+import type { ThemeMode } from "@/context/ThemeContext";
+import { Skeleton } from "@/components/skeleton";
 
 type ExpenseParticipant = {
   userId?: string;
@@ -126,12 +130,17 @@ const formatNotificationDate = (value?: string) => {
 };
 
 // Skeleton placeholder for loading balance values.
-const BalanceSkeleton = () => (
-  <View className="h-7 w-28 rounded-lg bg-slate-700" />
-);
+const BalanceSkeleton = () => <Skeleton className="h-7 w-28" />;
+
+const THEME_OPTIONS: { mode: ThemeMode; label: string }[] = [
+  { mode: "light", label: "Light" },
+  { mode: "dark", label: "Dark" },
+];
 
 const Header = () => {
+  const c = useThemeColors();
   const { user, logout } = useUser();
+  const { mode, setMode } = useTheme();
 
   const [due, setDue] = useState<number>(0);
   const [owed, setOwed] = useState<number>(0);
@@ -144,6 +153,7 @@ const Header = () => {
   const [notificationModalVisible, setNotificationModalVisible] =
     useState(false);
   const [markingAllRead, setMarkingAllRead] = useState(false);
+  const [profileMenuVisible, setProfileMenuVisible] = useState(false);
 
   const [newNotification, setNewNotification] =
     useState<NotificationItem | null>(null);
@@ -359,16 +369,16 @@ const Header = () => {
 
   return (
     <>
-      <View className="bg-primary px-5 pb-6 pt-4">
+      <View className="bg-app px-5 pb-6 pt-4">
         {/* Greeting and actions */}
         <View className="mb-6 flex-row items-center justify-between">
           <View className="mr-3 flex-1">
-            <Text className="text-sm text-slate-400">
+            <Text className="text-sm text-muted">
               Hi, {getGreeting()}
             </Text>
 
             <Text
-              className="mt-1 text-2xl font-bold text-white"
+              className="mt-1 text-2xl font-bold text-ink"
               numberOfLines={1}
             >
               {displayName}
@@ -384,16 +394,16 @@ const Header = () => {
                   : "Notifications"
               }
               onPress={openNotifications}
-              className="h-11 w-11 items-center justify-center rounded-full bg-slate-800 active:bg-slate-700"
+              className="h-11 w-11 items-center justify-center rounded-full bg-raised active:bg-raised-strong"
             >
               <Ionicons
                 name="notifications-outline"
                 size={21}
-                color="#E2E8F0"
+                color={c.inkSoft}
               />
 
               {notificationCount > 0 && (
-                <View className="absolute -right-1 -top-1 min-w-[19px] h-[19px] items-center justify-center rounded-full border-2 border-primary bg-rose-500 px-1">
+                <View className="absolute -right-1 -top-1 min-w-[19px] h-[19px] items-center justify-center rounded-full border-2 border-app bg-rose-500 px-1">
                   <Text className="text-[10px] font-bold text-white">
                     {notificationCount > 9
                       ? "9+"
@@ -406,9 +416,10 @@ const Header = () => {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Profile"
-              className="h-11 w-11 items-center justify-center rounded-full border-2 border-emerald-500 active:bg-slate-800"
+              onPress={() => setProfileMenuVisible(true)}
+              className="h-11 w-11 items-center justify-center rounded-full border-2 border-emerald-500 active:bg-raised"
             >
-              <Text className="text-base font-bold text-emerald-500">
+              <Text className="text-base font-bold text-accent">
                 {initial}
               </Text>
             </Pressable>
@@ -416,17 +427,17 @@ const Header = () => {
         </View>
 
         {/* Net balance */}
-        <View className="mb-4 overflow-hidden rounded-3xl bg-slate-800 p-5">
+        <View className="mb-4 overflow-hidden rounded-3xl bg-raised p-5">
           <View className="mb-4 flex-row items-center justify-between">
-            <Text className="text-sm font-medium text-slate-300">
+            <Text className="text-sm font-medium text-ink-soft">
               Your total balance
             </Text>
 
-            <View className="h-9 w-9 items-center justify-center rounded-full bg-slate-700">
+            <View className="h-9 w-9 items-center justify-center rounded-full bg-raised-strong">
               <Entypo
                 name="wallet"
                 size={22}
-                color="#35D07F"
+                color={c.accent}
               />
             </View>
           </View>
@@ -436,7 +447,7 @@ const Header = () => {
           ) : (
             <Text
             className={`text-3xl font-bold ${
-              netBalance < 0 ? "text-red-500" : "text-emerald-500"
+              netBalance < 0 ? "text-danger" : "text-accent"
             }`}
           >
             {netBalance < 0 ? "- " : ""}
@@ -451,11 +462,11 @@ const Header = () => {
                   ? "bg-emerald-400"
                   : netBalance < 0
                     ? "bg-rose-400"
-                    : "bg-slate-400"
+                    : "bg-muted"
               }`}
             />
 
-            <Text className="text-xs text-slate-400">
+            <Text className="text-xs text-muted">
               {loadingBalance
                 ? "Calculating your balance"
                 : netBalance > 0
@@ -475,11 +486,11 @@ const Header = () => {
                 <Feather
                   name="arrow-up-right"
                   size={18}
-                  color="#FB7185"
+                  color={c.danger}
                 />
               </View>
 
-              <Text className="text-sm font-medium text-rose-200">
+              <Text className="text-sm font-medium text-danger">
                 You owe
               </Text>
             </View>
@@ -487,12 +498,12 @@ const Header = () => {
             {loadingBalance ? (
               <BalanceSkeleton />
             ) : (
-              <Text className="text-xl font-bold text-white">
+              <Text className="text-xl font-bold text-ink">
                 ₹{formatAmount(due)}
               </Text>
             )}
 
-            <Text className="mt-1 text-xs text-rose-200/70">
+            <Text className="mt-1 text-xs text-danger/70">
               To friends
             </Text>
           </View>
@@ -503,11 +514,11 @@ const Header = () => {
                 <Feather
                   name="arrow-down-left"
                   size={18}
-                  color="#34D399"
+                  color={c.accent}
                 />
               </View>
 
-              <Text className="text-sm font-medium text-emerald-200">
+              <Text className="text-sm font-medium text-accent">
                 You're owed
               </Text>
             </View>
@@ -515,17 +526,104 @@ const Header = () => {
             {loadingBalance ? (
               <BalanceSkeleton />
             ) : (
-              <Text className="text-xl font-bold text-white">
+              <Text className="text-xl font-bold text-ink">
                 ₹{formatAmount(owed)}
               </Text>
             )}
 
-            <Text className="mt-1 text-xs text-emerald-200/70">
+            <Text className="mt-1 text-xs text-accent/70">
               By friends
             </Text>
           </View>
         </View>
       </View>
+
+      {/* Profile dropdown */}
+      <Modal
+        visible={profileMenuVisible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setProfileMenuVisible(false)}
+      >
+        <Pressable
+          className="flex-1"
+          onPress={() => setProfileMenuVisible(false)}
+        >
+          <Pressable
+            onPress={() => {}}
+            className="absolute right-5 top-24 w-60 overflow-hidden rounded-2xl border border-line-strong bg-card shadow-lg"
+          >
+            <View className="border-b border-line px-4 py-3">
+              <Text
+                className="text-sm font-semibold text-ink"
+                numberOfLines={1}
+              >
+                {displayName}
+              </Text>
+
+              {user?.email ? (
+                <Text
+                  className="mt-0.5 text-xs text-muted"
+                  numberOfLines={1}
+                >
+                  {user.email}
+                </Text>
+              ) : null}
+            </View>
+
+            <View className="border-b border-line px-4 py-3">
+              <Text className="mb-2 text-xs font-semibold text-muted">
+                Appearance
+              </Text>
+
+              <View className="flex-row rounded-xl bg-raised p-1">
+                {THEME_OPTIONS.map((option) => {
+                  const selected = mode === option.mode;
+
+                  return (
+                    <Pressable
+                      key={option.mode}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => setMode(option.mode)}
+                      className={`flex-1 items-center rounded-lg py-2 ${
+                        selected ? "bg-emerald-400" : ""
+                      }`}
+                    >
+                      <Text
+                        className={`text-xs font-semibold ${
+                          selected ? "text-slate-950" : "text-ink-soft"
+                        }`}
+                      >
+                        {option.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <Pressable
+              accessibilityRole="button"
+              onPress={async () => {
+                setProfileMenuVisible(false);
+                await logout();
+              }}
+              className="flex-row items-center px-4 py-3.5 active:bg-raised"
+            >
+              <Ionicons
+                name="log-out-outline"
+                size={18}
+                color={c.danger}
+              />
+              <Text className="ml-2.5 text-sm font-semibold text-danger">
+                Log out
+              </Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* Notifications list modal */}
       <Modal
@@ -543,24 +641,24 @@ const Header = () => {
         >
           <Pressable
             onPress={() => {}}
-            className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-700 bg-slate-900"
+            className="w-full max-w-md overflow-hidden rounded-3xl border border-line-strong bg-card"
           >
-            <View className="flex-row items-center justify-between border-b border-slate-800 px-5 py-4">
+            <View className="flex-row items-center justify-between border-b border-line px-5 py-4">
               <View className="flex-row items-center">
                 <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-emerald-400/10">
                   <Ionicons
                     name="notifications-outline"
                     size={22}
-                    color="#35D07F"
+                    color={c.accent}
                   />
                 </View>
 
                 <View>
-                  <Text className="text-lg font-bold text-white">
+                  <Text className="text-lg font-bold text-ink">
                     Notifications
                   </Text>
 
-                  <Text className="text-xs text-slate-400">
+                  <Text className="text-xs text-muted">
                     {notificationCount > 0
                       ? `${notificationCount} unread`
                       : "You're all caught up"}
@@ -574,12 +672,12 @@ const Header = () => {
                 onPress={() =>
                   setNotificationModalVisible(false)
                 }
-                className="h-9 w-9 items-center justify-center rounded-full bg-slate-800"
+                className="h-9 w-9 items-center justify-center rounded-full bg-raised"
               >
                 <Ionicons
                   name="close"
                   size={20}
-                  color="#CBD5E1"
+                  color={c.inkSoft}
                 />
               </Pressable>
             </View>
@@ -590,7 +688,7 @@ const Header = () => {
                   disabled={markingAllRead}
                   onPress={markAllAsRead}
                 >
-                  <Text className="text-sm font-semibold text-emerald-400">
+                  <Text className="text-sm font-semibold text-accent">
                     {markingAllRead
                       ? "Marking..."
                       : "Mark all as read"}
@@ -607,46 +705,46 @@ const Header = () => {
                       key={item}
                       className="mb-4 flex-row items-start"
                     >
-                      <View className="mr-3 h-9 w-9 rounded-full bg-slate-800" />
+                      <View className="mr-3 h-9 w-9 rounded-full bg-raised" />
 
                       <View className="flex-1">
-                        <View className="h-4 w-32 rounded bg-slate-800" />
-                        <View className="mt-2 h-3 w-full rounded bg-slate-800" />
-                        <View className="mt-2 h-3 w-20 rounded bg-slate-800" />
+                        <View className="h-4 w-32 rounded bg-raised" />
+                        <View className="mt-2 h-3 w-full rounded bg-raised" />
+                        <View className="mt-2 h-3 w-20 rounded bg-raised" />
                       </View>
                     </View>
                   ))}
                 </View>
               ) : notificationError ? (
                 <View className="items-center px-6 py-8">
-                  <Text className="text-center text-sm text-rose-300">
+                  <Text className="text-center text-sm text-danger">
                     {notificationError}
                   </Text>
 
                   <Pressable
                     onPress={loadNotifications}
-                    className="mt-4 rounded-xl bg-slate-800 px-4 py-2"
+                    className="mt-4 rounded-xl bg-raised px-4 py-2"
                   >
-                    <Text className="font-semibold text-white">
+                    <Text className="font-semibold text-ink">
                       Retry
                     </Text>
                   </Pressable>
                 </View>
               ) : notifications.length === 0 ? (
                 <View className="items-center px-6 py-10">
-                  <View className="mb-4 h-16 w-16 items-center justify-center rounded-full bg-slate-800">
+                  <View className="mb-4 h-16 w-16 items-center justify-center rounded-full bg-raised">
                     <Ionicons
                       name="notifications-off-outline"
                       size={30}
-                      color="#94A3B8"
+                      color={c.muted}
                     />
                   </View>
 
-                  <Text className="text-base font-semibold text-white">
+                  <Text className="text-base font-semibold text-ink">
                     You're all caught up
                   </Text>
 
-                  <Text className="mt-2 text-center text-sm leading-5 text-slate-400">
+                  <Text className="mt-2 text-center text-sm leading-5 text-muted">
                     Expense updates and friend activity will appear here.
                   </Text>
                 </View>
@@ -657,24 +755,24 @@ const Header = () => {
                     onPress={() =>
                       markOneAsRead(notification.id)
                     }
-                    className={`border-b border-slate-800 px-5 py-4 ${
+                    className={`border-b border-line px-5 py-4 ${
                       notification.isRead
-                        ? "bg-slate-900"
-                        : "bg-slate-800/60"
+                        ? "bg-card"
+                        : "bg-raised/60"
                     }`}
                   >
                     <View className="flex-row items-start">
-                      <View className="mr-3 mt-1 h-9 w-9 items-center justify-center rounded-full bg-slate-800">
+                      <View className="mr-3 mt-1 h-9 w-9 items-center justify-center rounded-full bg-raised">
                         <Ionicons
                           name="notifications-outline"
                           size={18}
-                          color="#35D07F"
+                          color={c.accent}
                         />
                       </View>
 
                       <View className="flex-1">
                         <View className="flex-row items-center justify-between">
-                          <Text className="mr-2 flex-1 text-sm font-semibold text-white">
+                          <Text className="mr-2 flex-1 text-sm font-semibold text-ink">
                             {getNotificationTitle(notification)}
                           </Text>
 
@@ -683,12 +781,12 @@ const Header = () => {
                           )}
                         </View>
 
-                        <Text className="mt-1 text-sm leading-5 text-slate-300">
+                        <Text className="mt-1 text-sm leading-5 text-ink-soft">
                           {notification.message ||
                             "You have a new update."}
                         </Text>
 
-                        <Text className="mt-2 text-xs text-slate-500">
+                        <Text className="mt-2 text-xs text-faint">
                           {formatNotificationDate(
                             notification.createdAt
                           )}
@@ -700,7 +798,7 @@ const Header = () => {
               )}
             </ScrollView>
 
-            <View className="border-t border-slate-800 p-4">
+            <View className="border-t border-line p-4">
               <Pressable
                 onPress={() =>
                   setNotificationModalVisible(false)
@@ -725,27 +823,27 @@ const Header = () => {
         onRequestClose={() => setNewNotification(null)}
       >
         <View className="flex-1 items-center justify-center bg-black/70 px-6">
-          <View className="w-full max-w-sm rounded-3xl border border-slate-700 bg-slate-900 p-6">
+          <View className="w-full max-w-sm rounded-3xl border border-line-strong bg-card p-6">
             <View className="mb-4 h-14 w-14 items-center justify-center rounded-full bg-emerald-400/10">
               <Ionicons
                 name="notifications"
                 size={28}
-                color="#35D07F"
+                color={c.accent}
               />
             </View>
 
-            <Text className="text-xl font-bold text-white">
+            <Text className="text-xl font-bold text-ink">
               {newNotification
                 ? getNotificationTitle(newNotification)
                 : "New notification"}
             </Text>
 
-            <Text className="mt-3 text-sm leading-6 text-slate-300">
+            <Text className="mt-3 text-sm leading-6 text-ink-soft">
               {newNotification?.message ||
                 "You have a new update."}
             </Text>
 
-            <Text className="mt-3 text-xs text-slate-500">
+            <Text className="mt-3 text-xs text-faint">
               {formatNotificationDate(
                 newNotification?.createdAt
               )}
@@ -754,9 +852,9 @@ const Header = () => {
             <View className="mt-6 flex-row gap-3">
               <Pressable
                 onPress={() => setNewNotification(null)}
-                className="flex-1 items-center rounded-xl bg-slate-800 py-3"
+                className="flex-1 items-center rounded-xl bg-raised py-3"
               >
-                <Text className="font-semibold text-white">
+                <Text className="font-semibold text-ink">
                   Dismiss
                 </Text>
               </Pressable>

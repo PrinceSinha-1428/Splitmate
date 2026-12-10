@@ -154,6 +154,12 @@ export async function unfriendUserController(req: any, res: any) {
        });
      }
  
+     if (error.message === friendService.UNSETTLED_MESSAGE) {
+       return res.status(409).json({
+         message: error.message,
+       });
+     }
+
      if (error.message === "You cannot unfriend yourself.") {
        return res.status(400).json({
          message: error.message,

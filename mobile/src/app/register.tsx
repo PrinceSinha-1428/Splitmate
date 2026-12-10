@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/context/ThemeContext";
 import React, { useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -14,6 +15,7 @@ import { Link, useRouter } from "expo-router";
 import { useUser } from "@/context/UserContext";
 
 export default function RegisterScreen() {
+  const c = useThemeColors();
   const router = useRouter();
   const { register } = useUser();
 
@@ -102,7 +104,7 @@ export default function RegisterScreen() {
   return (
     <>
       <KeyboardAwareScrollView
-        className="flex-1 bg-[#0B1220]"
+        className="flex-1 bg-app"
         contentContainerStyle={{
           flexGrow: 1,
           paddingHorizontal: 24,
@@ -118,41 +120,41 @@ export default function RegisterScreen() {
       >
         {/* Branding */}
         <View className="mb-5">
-          <Text className="text-3xl font-extrabold tracking-wide text-white">
+          <Text className="text-3xl font-extrabold tracking-wide text-ink">
             SplitWise
           </Text>
 
-          <Text className="mt-1 text-sm text-slate-400">
+          <Text className="mt-1 text-sm text-muted">
             Expenses made simple
           </Text>
 
           <View className="mt-4 h-1 w-full rounded-full bg-[#35D07F]" />
 
-          <Text className="mt-5 mb-1 text-sm font-medium text-white">
+          <Text className="mt-5 mb-1 text-sm font-medium text-ink">
             Good friends. Shared moments. Simple expenses.
           </Text>
         </View>
 
         {/* Registration form */}
         <View className="pb-8">
-          <Text className="text-4xl font-bold text-white">
+          <Text className="text-4xl font-bold text-ink">
             Create account
           </Text>
 
-          <Text className="mt-2 text-base text-slate-400">
+          <Text className="mt-2 text-base text-muted">
             Start sharing expenses with your friends.
           </Text>
 
           <View className="mt-8">
-            <Text className="mb-2 text-sm font-medium text-slate-300">
+            <Text className="mb-2 text-sm font-medium text-ink-soft">
               Name
             </Text>
 
             <TextInput
               ref={nameRef}
-              className="rounded-xl border border-slate-700 bg-[#111B2E] px-4 py-4 text-white"
+              className="rounded-xl border border-line-strong bg-card px-4 py-4 text-ink"
               placeholder="Your name"
-              placeholderTextColor="#64748B"
+              placeholderTextColor={c.muted}
               value={name}
               onChangeText={setName}
               autoCapitalize="words"
@@ -163,15 +165,15 @@ export default function RegisterScreen() {
               editable={!loading}
             />
 
-            <Text className="mb-2 mt-4 text-sm font-medium text-slate-300">
+            <Text className="mb-2 mt-4 text-sm font-medium text-ink-soft">
               Email
             </Text>
 
             <TextInput
               ref={emailRef}
-              className="rounded-xl border border-slate-700 bg-[#111B2E] px-4 py-4 text-white"
+              className="rounded-xl border border-line-strong bg-card px-4 py-4 text-ink"
               placeholder="you@example.com"
-              placeholderTextColor="#64748B"
+              placeholderTextColor={c.muted}
               value={email}
               onChangeText={setEmail}
               keyboardType="email-address"
@@ -183,15 +185,15 @@ export default function RegisterScreen() {
               editable={!loading}
             />
 
-            <Text className="mb-2 mt-4 text-sm font-medium text-slate-300">
+            <Text className="mb-2 mt-4 text-sm font-medium text-ink-soft">
               Password
             </Text>
 
             <TextInput
               ref={passwordRef}
-              className="rounded-xl border border-slate-700 bg-[#111B2E] px-4 py-4 text-white"
+              className="rounded-xl border border-line-strong bg-card px-4 py-4 text-ink"
               placeholder="At least 8 characters"
-              placeholderTextColor="#64748B"
+              placeholderTextColor={c.muted}
               value={password}
               onChangeText={setPassword}
               secureTextEntry
@@ -203,15 +205,15 @@ export default function RegisterScreen() {
               editable={!loading}
             />
 
-            <Text className="mb-2 mt-4 text-sm font-medium text-slate-300">
+            <Text className="mb-2 mt-4 text-sm font-medium text-ink-soft">
               Confirm password
             </Text>
 
             <TextInput
               ref={confirmPasswordRef}
-              className="rounded-xl border border-slate-700 bg-[#111B2E] px-4 py-4 text-white"
+              className="rounded-xl border border-line-strong bg-card px-4 py-4 text-ink"
               placeholder="Re-enter password"
-              placeholderTextColor="#64748B"
+              placeholderTextColor={c.muted}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
               secureTextEntry
@@ -230,7 +232,7 @@ export default function RegisterScreen() {
               disabled={loading}
             >
               {loading ? (
-                <ActivityIndicator color="#0B1220" />
+                <ActivityIndicator color={c.app} />
               ) : (
                 <Text className="font-bold text-[#0B1220]">
                   Create account
@@ -240,13 +242,13 @@ export default function RegisterScreen() {
           </View>
 
           <View className="mt-6 flex-row justify-center">
-            <Text className="text-slate-400">
+            <Text className="text-muted">
               Already have an account?{" "}
             </Text>
 
             <Link href="/login" asChild>
               <Pressable>
-                <Text className="font-semibold text-[#35D07F]">
+                <Text className="font-semibold text-accent">
                   Login
                 </Text>
               </Pressable>
@@ -263,12 +265,12 @@ export default function RegisterScreen() {
         onRequestClose={() => setModalVisible(false)}
       >
         <View className="flex-1 items-center justify-center bg-black/60 px-6">
-          <View className="w-full rounded-2xl border border-slate-700 bg-[#111B2E] p-5">
-            <Text className="text-lg font-bold text-white">
+          <View className="w-full rounded-2xl border border-line-strong bg-card p-5">
+            <Text className="text-lg font-bold text-ink">
               {modalTitle}
             </Text>
 
-            <Text className="mt-3 text-base leading-6 text-slate-300">
+            <Text className="mt-3 text-base leading-6 text-ink-soft">
               {modalMessage}
             </Text>
 

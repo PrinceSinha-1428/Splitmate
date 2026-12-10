@@ -4,6 +4,8 @@ import {
   markParticipantAsPaid,
   submitPayment,
   getMyPaymentList,
+  respondToSettlement,
+  settleWithFriend,
 } from "../services/payment.service";
 
 function getCurrentUserId(req: Request): string {
@@ -132,3 +134,69 @@ export async function getMyPaymentListController(
      next(error);
    }
  }
+
+// Friend settles everything they owe to one creator.
+export async function settleWithFriendController(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const friendId = req.params.friendId;
+
+    if (typeof friendId !== "string") {
+      res.status(400).json({ message: "Invalid friend ID" });
+      return;
+    }
+
+    const settlement = await settleWithFriend(
+      getCurrentUserId(req),
+      friendId
+    );
+
+    res.status(200).json({
+      message: "Settlement sent. Waiting for your friend to confirm.",
+      settlement,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Creator accepts or rejects a friend's reported payment.
+export async function respondToSettlementController(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const friendId = req.params.friendId;
+    const action = req.body?.action;
+
+    if (typeof friendId !== "string") {
+      res.status(400).json({ message: "Invalid friend ID" });
+      return;
+    }
+
+    if (action !== "accept" && action !== "reject") {
+      res.status(400).json({
+        message: "Action must be accept or reject",
+      });
+      return;
+    }
+
+    const settlement = await respondToSettlement(
+      getCurrentUserId(req),
+      friendId,
+      action
+    );
+
+    res.status(200).json({
+      message:
+        action === "accept" ? "Payment confirmed" : "Payment rejected",
+      settlement,
+    });
+  } catch (error) {
+    next(error);
+  }
+}

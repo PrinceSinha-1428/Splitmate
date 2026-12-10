@@ -52,19 +52,24 @@ api.interceptors.response.use(
         return Promise.reject(new Error("Please login again."));
       }
 
+      // Never show raw server failures or status codes to the user.
       const message =
-        error.response.data?.message ||
-        `Request failed with status ${error.response.status}`;
+        error.response.status >= 500
+          ? "Something went wrong on our side. Please try again in a moment."
+          : error.response.data?.message ||
+            "We couldn't complete that. Please try again.";
 
       return Promise.reject(new Error(message));
     }
 
     if (error.code === "ECONNABORTED") {
-      return Promise.reject(new Error("The request timed out"));
+      return Promise.reject(new Error("This is taking longer than usual. Please try again."));
     }
 
     return Promise.reject(
-      new Error("Cannot connect to the server. Check the network or proxy.")
+      new Error(
+        "Can't reach the server. Check your internet connection and try again."
+      )
     );
   }
 );

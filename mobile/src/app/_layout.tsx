@@ -1,14 +1,17 @@
 import { useEffect } from "react";
-import { View, ActivityIndicator } from "react-native";
+import { Image, View } from "react-native";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 import { UserProvider, useUser } from "@/context/UserContext";
+import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 import "../../global.css";
 
 function RootNavigator() {
   const { user, loading } = useUser();
   const router = useRouter();
   const segments = useSegments();
+  const { isDark } = useTheme();
 
   useEffect(() => {
     if (loading) return;
@@ -26,34 +29,38 @@ function RootNavigator() {
 
   if (loading) {
     return (
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: "#0B1220",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <ActivityIndicator size="large" color="#35D07F" />
+      // Full-screen branded splash shown after the native splash hides.
+      <View style={{ flex: 1, backgroundColor: "#01282B" }}>
+        <Image
+          source={require("../../assets/images/splash-icon.png")}
+          resizeMode="cover"
+          style={{ width: "100%", height: "100%" }}
+        />
       </View>
     );
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="login" />
-      <Stack.Screen name="register" />
-      <Stack.Screen name="(tabs)" />
-    </Stack>
+    <>
+      <StatusBar style={isDark ? "light" : "dark"} />
+
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="login" />
+        <Stack.Screen name="register" />
+        <Stack.Screen name="(tabs)" />
+      </Stack>
+    </>
   );
 }
 
 export default function RootLayout() {
   return (
-    <UserProvider>
-      <SafeAreaProvider>
-        <RootNavigator />
-      </SafeAreaProvider>
-    </UserProvider>
+    <ThemeProvider>
+      <UserProvider>
+        <SafeAreaProvider>
+          <RootNavigator />
+        </SafeAreaProvider>
+      </UserProvider>
+    </ThemeProvider>
   );
 }

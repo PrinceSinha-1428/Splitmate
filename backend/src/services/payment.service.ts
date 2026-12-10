@@ -5,6 +5,7 @@ import {
    User,
  } from "../models";
  import { sequelize } from "../config/database";
+import { Op } from "sequelize";
  
  export class PaymentError extends Error {
    constructor(
@@ -331,3 +332,162 @@ import {
      };
    }).filter((item) => item !== null);
  }
+
+/**
+ * Friend settles up: reports every unpaid share they owe to one creator.
+ * The creator must still accept or reject.
+ */
+export async function settleWithFriend(userId: string, creatorId: string) {
+  if (userId === creatorId) {
+    throw new PaymentError("You cannot settle with yourself", 400);
+  }
+
+  return sequelize.transaction(async (transaction) => {
+    const expenses = await Expense.findAll({
+      where: { createdByUserId: creatorId },
+      attributes: ["id"],
+      transaction,
+    });
+
+    const shares = expenses.length
+      ? await ExpenseParticipant.findAll({
+          where: {
+            expenseId: expenses.map((expense) => expense.id),
+            userId,
+            paymentStatus: "pending",
+            paymentSubmittedAt: null,
+          },
+          transaction,
+          lock: transaction.LOCK.UPDATE,
+        })
+      : [];
+
+    if (shares.length === 0) {
+      throw new PaymentError(
+        "You have nothing left to settle with this friend",
+        409
+      );
+    }
+
+    const submittedAt = new Date();
+
+    await ExpenseParticipant.update(
+      { paymentSubmittedAt: submittedAt },
+      { where: { id: shares.map((share) => share.id) }, transaction }
+    );
+
+    const amount = shares.reduce(
+      (sum, share) => sum + Number(share.shareAmount),
+      0
+    );
+
+    const payer = await User.findByPk(userId, {
+      attributes: ["name"],
+      transaction,
+    });
+
+    await Notification.create(
+      {
+        recipientUserId: creatorId,
+        actorUserId: userId,
+        type: "payment_marked",
+        entityId: null,
+        message: `${payer?.name ?? "A friend"} says they paid you ${amount.toFixed(2)}. Please confirm.`,
+        isRead: false,
+      },
+      { transaction }
+    );
+
+    return {
+      amount: Number(amount.toFixed(2)),
+      shareCount: shares.length,
+      paymentSubmittedAt: submittedAt,
+    };
+  });
+}
+
+/**
+ * Creator accepts or rejects everything one friend has reported as paid.
+ */
+export async function respondToSettlement(
+  creatorId: string,
+  friendId: string,
+  action: "accept" | "reject"
+) {
+  return sequelize.transaction(async (transaction) => {
+    const expenses = await Expense.findAll({
+      where: { createdByUserId: creatorId },
+      attributes: ["id"],
+      transaction,
+    });
+
+    const shares = expenses.length
+      ? await ExpenseParticipant.findAll({
+          where: {
+            expenseId: expenses.map((expense) => expense.id),
+            userId: friendId,
+            paymentStatus: "pending",
+            paymentSubmittedAt: { [Op.ne]: null },
+          },
+          transaction,
+          lock: transaction.LOCK.UPDATE,
+        })
+      : [];
+
+    if (shares.length === 0) {
+      throw new PaymentError(
+        "There is no payment waiting for your confirmation",
+        404
+      );
+    }
+
+    const ids = shares.map((share) => share.id);
+    const amount = shares.reduce(
+      (sum, share) => sum + Number(share.shareAmount),
+      0
+    );
+
+    if (action === "accept") {
+      await ExpenseParticipant.update(
+        {
+          paymentStatus: "paid",
+          paidAt: new Date(),
+          markedPaidByUserId: creatorId,
+        },
+        { where: { id: ids }, transaction }
+      );
+    } else {
+      await ExpenseParticipant.update(
+        { paymentSubmittedAt: null },
+        { where: { id: ids }, transaction }
+      );
+    }
+
+    const creator = await User.findByPk(creatorId, {
+      attributes: ["name"],
+      transaction,
+    });
+    const creatorName = creator?.name ?? "Your friend";
+
+    await Notification.create(
+      {
+        recipientUserId: friendId,
+        actorUserId: creatorId,
+        type: "payment_marked",
+        entityId: null,
+        message:
+          action === "accept"
+            ? `${creatorName} confirmed your payment of ${amount.toFixed(2)}`
+            : `${creatorName} says they did not receive your payment of ${amount.toFixed(2)}`,
+        isRead: false,
+      },
+      { transaction }
+    );
+
+    return {
+      action,
+      amount: Number(amount.toFixed(2)),
+      shareCount: shares.length,
+    };
+  });
+}

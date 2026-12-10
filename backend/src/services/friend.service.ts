@@ -1,6 +1,15 @@
 import { Op, Transaction } from "sequelize";
 import { sequelize } from "../config/database";
-import { User, FriendRequest, Friendship } from "../models";
+import {
+  Expense,
+  ExpenseParticipant,
+  User,
+  FriendRequest,
+  Friendship,
+} from "../models";
+
+export const UNSETTLED_MESSAGE =
+  "You cannot unfriend this person until all expenses between you are settled.";
 
 function getCanonicalPair(userA: string, userB: string) {
   return userA < userB
@@ -253,6 +262,33 @@ export async function unfriendUser(userId: string, friendId: string) {
      throw new Error("Friendship not found.");
    }
  
+   // Block unfriending while either person still has an unpaid share.
+   const sharedExpenses = await Expense.findAll({
+     where: { createdByUserId: [userId, friendId] },
+     attributes: ["id", "createdByUserId"],
+   });
+
+   const myExpenseIds = sharedExpenses
+     .filter((expense) => expense.createdByUserId === userId)
+     .map((expense) => expense.id);
+   const theirExpenseIds = sharedExpenses
+     .filter((expense) => expense.createdByUserId === friendId)
+     .map((expense) => expense.id);
+
+   const unpaidShares = await ExpenseParticipant.count({
+     where: {
+       paymentStatus: "pending",
+       [Op.or]: [
+         { userId: friendId, expenseId: myExpenseIds },
+         { userId, expenseId: theirExpenseIds },
+       ],
+     },
+   });
+
+   if (unpaidShares > 0) {
+     throw new Error(UNSETTLED_MESSAGE);
+   }
+
    await friendship.destroy();
  
    return {

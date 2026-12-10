@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/context/ThemeContext";
 import { useEffect } from "react";
 import { View, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
@@ -6,10 +7,10 @@ import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useUser } from "@/context/UserContext";
 
-const GREEN = "#35D07F";
-const MUTED = "#8491A5";
-
 export default function AppTabs() {
+  const c = useThemeColors();
+  const GREEN = c.accent;
+  const MUTED = c.muted;
   const insets = useSafeAreaInsets();
   const { user, loading } = useUser();
   const router = useRouter();
@@ -25,7 +26,7 @@ export default function AppTabs() {
       <View
         style={{
           flex: 1,
-          backgroundColor: "#0B1220",
+          backgroundColor: c.app,
           alignItems: "center",
           justifyContent: "center",
         }}
@@ -42,8 +43,8 @@ export default function AppTabs() {
         tabBarActiveTintColor: GREEN,
         tabBarInactiveTintColor: MUTED,
         tabBarStyle: {
-          backgroundColor: "#111B2D",
-          borderTopColor: "#202C40",
+          backgroundColor: c.card,
+          borderTopColor: c.line,
           height: 82 + insets.bottom,
           paddingTop: 10,
           paddingBottom: 8,

@@ -1,3 +1,5 @@
+import { SkeletonRow } from "@/components/skeleton";
+import { useThemeColors } from "@/context/ThemeContext";
 import React, { useCallback, useState } from "react";
 import {
   View,
@@ -28,6 +30,7 @@ type Notice = {
 };
 
 export default function AddExpense() {
+  const c = useThemeColors();
   const insets = useSafeAreaInsets();
   const { user } = useUser();
 
@@ -179,8 +182,8 @@ export default function AddExpense() {
 
   if (!user) {
     return (
-      <View className="flex-1 items-center justify-center bg-primary">
-        <Text className="text-white">
+      <View className="flex-1 items-center justify-center bg-app">
+        <Text className="text-ink">
           Please log in to add an expense.
         </Text>
       </View>
@@ -196,13 +199,13 @@ export default function AddExpense() {
 
   const noticeColor =
     notice?.type === "success"
-      ? "#35D07F"
+      ? c.accent
       : notice?.type === "error"
-      ? "#F87171"
+      ? c.danger
       : "#60A5FA";
 
   return (
-    <View className="flex-1 bg-primary">
+    <View className="flex-1 bg-app">
       <ScrollView
         contentContainerStyle={{
           paddingTop: insets.top + 18,
@@ -215,29 +218,29 @@ export default function AddExpense() {
           <RefreshControl
             refreshing={loadingFriends}
             onRefresh={loadFriends}
-            tintColor="#35D07F"
-            colors={["#35D07F"]}
-            progressBackgroundColor="#111B2E"
+            tintColor={c.accent}
+            colors={[c.accent]}
+            progressBackgroundColor={c.card}
           />
         }
       >
         <View className="mb-6">
-          <Text className="text-3xl font-bold text-white">
+          <Text className="text-3xl font-bold text-ink">
             Add expense
           </Text>
-          <Text className="mt-1 text-sm text-slate-400">
+          <Text className="mt-1 text-sm text-muted">
             Record a shared expense
           </Text>
         </View>
 
         {/* Amount */}
-        <View className="mb-5 rounded-3xl border border-slate-800 bg-slate-900 p-5">
-          <Text className="text-sm font-medium text-slate-400">
+        <View className="mb-5 rounded-3xl border border-line bg-card p-5">
+          <Text className="text-sm font-medium text-muted">
             Total amount
           </Text>
 
           <View className="mt-3 flex-row items-center">
-            <Text className="mr-2 text-3xl font-bold text-emerald-400">
+            <Text className="mr-2 text-3xl font-bold text-accent">
               ₹
             </Text>
 
@@ -245,15 +248,15 @@ export default function AddExpense() {
               value={amount}
               onChangeText={setAmount}
               placeholder="0.00"
-              placeholderTextColor="#64748B"
+              placeholderTextColor={c.muted}
               keyboardType="decimal-pad"
-              className="flex-1 text-4xl font-bold text-white"
+              className="flex-1 text-4xl font-bold text-ink"
             />
           </View>
         </View>
 
         {/* Description */}
-        <Text className="mb-2 text-sm font-semibold text-slate-300">
+        <Text className="mb-2 text-sm font-semibold text-ink-soft">
           Description
         </Text>
 
@@ -261,12 +264,12 @@ export default function AddExpense() {
           value={description}
           onChangeText={setDescription}
           placeholder="e.g. Dinner, groceries, taxi"
-          placeholderTextColor="#8491A5"
-          className="mb-5 rounded-2xl border border-slate-800 bg-slate-900 px-4 py-4 text-base text-white"
+          placeholderTextColor={c.muted}
+          className="mb-5 rounded-2xl border border-line bg-card px-4 py-4 text-base text-ink"
         />
 
         {/* Notes */}
-        <Text className="mb-2 text-sm font-semibold text-slate-300">
+        <Text className="mb-2 text-sm font-semibold text-ink-soft">
           Notes (optional)
         </Text>
 
@@ -274,67 +277,66 @@ export default function AddExpense() {
           value={notes}
           onChangeText={setNotes}
           placeholder="Add details about this expense"
-          placeholderTextColor="#8491A5"
+          placeholderTextColor={c.muted}
           multiline
           textAlignVertical="top"
-          className="mb-5 min-h-[100px] rounded-2xl border border-slate-800 bg-slate-900 px-4 py-4 text-base text-white"
+          className="mb-5 min-h-[100px] rounded-2xl border border-line bg-card px-4 py-4 text-base text-ink"
         />
 
         {/* Payer */}
-        <Text className="mb-3 text-sm font-semibold text-slate-300">
+        <Text className="mb-3 text-sm font-semibold text-ink-soft">
           Paid by
         </Text>
 
-        <View className="mb-5 flex-row items-center rounded-2xl border border-slate-800 bg-slate-900 px-4 py-4">
-          <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-slate-800">
+        <View className="mb-5 flex-row items-center rounded-2xl border border-line bg-card px-4 py-4">
+          <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-raised">
             <Ionicons
               name="person-outline"
               size={18}
-              color="#CBD5E1"
+              color={c.inkSoft}
             />
           </View>
 
-          <Text className="flex-1 text-base text-white">
+          <Text className="flex-1 text-base text-ink">
             {user.name || "You"} (You)
           </Text>
 
           <Ionicons
             name="checkmark-circle"
             size={22}
-            color="#35D07F"
+            color={c.accent}
           />
         </View>
 
         {/* Friends */}
         <View className="mb-3 flex-row items-center justify-between">
-          <Text className="text-sm font-semibold text-slate-300">
+          <Text className="text-sm font-semibold text-ink-soft">
             Split between friends
           </Text>
 
-          <Text className="text-xs text-slate-400">
+          <Text className="text-xs text-muted">
             {participantIds.length} selected
           </Text>
         </View>
 
-        <View className="mb-5 overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
+        <View className="mb-5 overflow-hidden rounded-2xl border border-line bg-card">
           {loadingFriends ? (
-            <View className="items-center py-8">
-              <ActivityIndicator color="#35D07F" />
-              <Text className="mt-2 text-sm text-slate-400">
-                Loading friends...
-              </Text>
+            <View accessibilityLabel="Loading friends" className="px-4 py-1">
+              {[1, 2, 3].map((item) => (
+                <SkeletonRow key={item} />
+              ))}
             </View>
           ) : friendsError ? (
             <View className="items-center px-4 py-6">
-              <Text className="mb-3 text-center text-sm text-red-300">
+              <Text className="mb-3 text-center text-sm text-danger">
                 {friendsError}
               </Text>
 
               <Pressable
                 onPress={loadFriends}
-                className="rounded-xl bg-slate-800 px-4 py-2"
+                className="rounded-xl bg-raised px-4 py-2"
               >
-                <Text className="font-semibold text-white">
+                <Text className="font-semibold text-ink">
                   Try again
                 </Text>
               </Pressable>
@@ -344,12 +346,12 @@ export default function AddExpense() {
               <Ionicons
                 name="people-outline"
                 size={28}
-                color="#64748B"
+                color={c.muted}
               />
-              <Text className="mt-2 text-center text-sm text-slate-400">
+              <Text className="mt-2 text-center text-sm text-muted">
                 You don't have any friends yet.
               </Text>
-              <Text className="mt-1 text-center text-xs text-slate-500">
+              <Text className="mt-1 text-center text-xs text-faint">
                 Add friends first, then you can split expenses with them.
               </Text>
             </View>
@@ -363,12 +365,12 @@ export default function AddExpense() {
                   onPress={() => toggleParticipant(friend.id)}
                   className={`flex-row items-center px-4 py-4 ${
                     index !== friends.length - 1
-                      ? "border-b border-slate-800"
+                      ? "border-b border-line"
                       : ""
                   }`}
                 >
-                  <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-slate-800">
-                    <Text className="text-xs font-bold text-slate-300">
+                  <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-raised">
+                    <Text className="text-xs font-bold text-ink-soft">
                       {friend.name
                         .split(" ")
                         .map((part) => part[0] ?? "")
@@ -379,11 +381,11 @@ export default function AddExpense() {
                   </View>
 
                   <View className="flex-1">
-                    <Text className="text-base text-white">
+                    <Text className="text-base text-ink">
                       {friend.name}
                     </Text>
                     {!!friend.email && (
-                      <Text className="mt-0.5 text-xs text-slate-500">
+                      <Text className="mt-0.5 text-xs text-faint">
                         {friend.email}
                       </Text>
                     )}
@@ -392,7 +394,7 @@ export default function AddExpense() {
                   <Ionicons
                     name={selected ? "checkbox" : "square-outline"}
                     size={22}
-                    color={selected ? "#35D07F" : "#64748B"}
+                    color={selected ? c.accent : c.muted}
                   />
                 </Pressable>
               );
@@ -403,16 +405,16 @@ export default function AddExpense() {
         {/* Split preview */}
         <View className="mb-6 rounded-2xl border border-emerald-400/20 bg-emerald-400/10 p-4">
           <View className="flex-row items-center justify-between">
-            <Text className="text-sm text-slate-300">
+            <Text className="text-sm text-ink-soft">
               Each person's share
             </Text>
 
-            <Text className="text-lg font-bold text-emerald-400">
+            <Text className="text-lg font-bold text-accent">
               ₹{splitAmount.toFixed(2)}
             </Text>
           </View>
 
-          <Text className="mt-1 text-xs text-slate-400">
+          <Text className="mt-1 text-xs text-muted">
             Split equally between you and {participantIds.length}{" "}
             {participantIds.length === 1 ? "friend" : "friends"}
           </Text>
@@ -452,7 +454,7 @@ export default function AddExpense() {
         onRequestClose={() => setNotice(null)}
       >
         <View className="flex-1 items-center justify-center bg-black/60 px-6">
-          <View className="w-full rounded-3xl border border-slate-700 bg-slate-900 p-6">
+          <View className="w-full rounded-3xl border border-line-strong bg-card p-6">
             <View className="mb-4 items-center">
               <Ionicons
                 name={noticeIcon}
@@ -461,11 +463,11 @@ export default function AddExpense() {
               />
             </View>
 
-            <Text className="text-center text-xl font-bold text-white">
+            <Text className="text-center text-xl font-bold text-ink">
               {notice?.title}
             </Text>
 
-            <Text className="mt-2 text-center text-sm leading-5 text-slate-300">
+            <Text className="mt-2 text-center text-sm leading-5 text-ink-soft">
               {notice?.message}
             </Text>
 

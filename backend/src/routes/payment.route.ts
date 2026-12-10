@@ -3,6 +3,8 @@ import {
    getMyPaymentListController,
   markPaidController,
   paymentSummaryController,
+  respondToSettlementController,
+  settleWithFriendController,
   submitPaymentController,
 } from "../controllers/payment.controller";
 import { requireAuth } from "../middlewares/auth.middleware";
@@ -30,5 +32,14 @@ paymentRoutes.get(
 );
 
 paymentRoutes.get("/my-payments", requireAuth, getMyPaymentListController);
+
+// Friend settles everything they owe to one creator.
+paymentRoutes.post("/settlements/:friendId", settleWithFriendController);
+
+// Creator accepts or rejects that friend's reported payment.
+paymentRoutes.patch(
+  "/settlements/:friendId",
+  respondToSettlementController
+);
 
 export default paymentRoutes;
