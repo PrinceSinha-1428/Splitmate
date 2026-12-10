@@ -81,7 +81,6 @@ export default function FriendsScreen() {
   const [sendingRequestId, setSendingRequestId] = useState("");
   const [processingRequestId, setProcessingRequestId] = useState("");
   const [unfriendingId, setUnfriendingId] = useState("");
-  const [showAddFriend, setShowAddFriend] = useState(false);
 
   const [friendToUnfriend, setFriendToUnfriend] = useState<Friend | null>(
     null
@@ -161,63 +160,73 @@ export default function FriendsScreen() {
   const filteredFriends = useMemo(() => {
     const value = search.trim().toLowerCase();
 
-    if (!value || showAddFriend) {
+    if (!value) {
       return friends;
     }
 
     return friends.filter((friend) =>
       friend.name.toLowerCase().includes(value)
     );
-  }, [friends, search, showAddFriend]);
+  }, [friends, search]);
 
-  const searchUsers = async () => {
+  // Search for people automatically, shortly after the user stops typing.
+  useEffect(() => {
     const searchText = search.trim();
 
-    if (!searchText) {
-      setSearchMessage("Enter a name or email address.");
-      setSearchResults([]);
+    setSearchResults([]);
+    setSearchMessage("");
+    setRequestError("");
+
+    if (searchText.length < 2) {
+      setSearching(false);
       return;
     }
 
+    let cancelled = false;
     setSearching(true);
-    setSearchMessage("");
-    setRequestError("");
-    setSearchResults([]);
 
-    try {
-      const response = await api.get("/friends/search", {
-        params: { q: searchText },
-      });
+    const timer = setTimeout(async () => {
+      try {
+        const response = await api.get("/friends/search", {
+          params: { q: searchText },
+        });
 
-      const users = getArrayFromResponse<Friend>(response.data);
-      const friendIds = new Set(friends.map((friend) => friend.id));
+        if (cancelled) return;
 
-      const normalizedUsers: UserSearchResult[] = users
-        .map((user) => {
-          const id = String(user.id ?? "");
+        const users = getArrayFromResponse<Friend>(response.data);
+        const friendIds = new Set(friends.map((friend) => friend.id));
 
-          return {
-            id,
+        // Existing friends already show in the list below.
+        const people: UserSearchResult[] = users
+          .map((user) => ({
+            id: String(user.id ?? ""),
             name: String(user.name ?? ""),
             email: typeof user.email === "string" ? user.email : undefined,
-            isFriend: friendIds.has(id),
-          };
-        })
-        .filter((user) => user.id && user.name);
+            isFriend: false,
+          }))
+          .filter(
+            (user) => user.id && user.name && !friendIds.has(user.id)
+          );
 
-      setSearchResults(normalizedUsers);
-
-      if (normalizedUsers.length === 0) {
-        setSearchMessage("No matching users found.");
+        setSearchResults(people);
+      } catch (error: any) {
+        if (!cancelled) {
+          setSearchMessage(
+            getErrorMessage(error, "Unable to search for users.")
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setSearching(false);
+        }
       }
-    } catch (error: any) {
-      setSearchMessage(
-        getErrorMessage(error, "Unable to search for users.")
-      );
-    } finally {
-      setSearching(false);
-    }
-  };
+    }, 400);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [search, friends]);
 
   const sendFriendRequest = async (user: UserSearchResult) => {
     if (user.isFriend) {
@@ -335,14 +344,6 @@ export default function FriendsScreen() {
     }
   };
 
-  const closeAddFriend = () => {
-    setShowAddFriend(false);
-    setSearch("");
-    setSearchResults([]);
-    setSearchMessage("");
-    setRequestError("");
-  };
-
   return (
     <View className="flex-1 bg-app">
       <ScrollView
@@ -455,125 +456,84 @@ export default function FriendsScreen() {
         )}
 
         <View className="mb-6">
-          <Pressable
-            onPress={() => {
-              if (showAddFriend) {
-                closeAddFriend();
-              } else {
-                setShowAddFriend(true);
-                setSearch("");
-                setSearchResults([]);
-                setSearchMessage("");
-                setRequestError("");
-              }
-            }}
-            className="mb-3 flex-row items-center justify-between rounded-2xl border border-line bg-card px-4 py-4"
-          >
-            <View className="flex-row items-center">
-              <View className="mr-3 h-10 w-10 items-center justify-center rounded-xl bg-emerald-400/15">
-                <Ionicons name="person-add" size={19} color={c.accent} />
-              </View>
+          <View className="flex-row items-center rounded-2xl border border-line bg-card px-4">
+            <Ionicons name="search-outline" size={18} color={c.muted} />
 
-              <View>
-                <Text className="font-semibold text-ink">Add a friend</Text>
-                <Text className="mt-1 text-xs text-muted">
-                  Search by name or email
-                </Text>
-              </View>
-            </View>
-
-            <Ionicons
-              name={showAddFriend ? "chevron-up" : "chevron-down"}
-              size={20}
-              color={c.muted}
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder="Search friends or find people"
+              placeholderTextColor={c.muted}
+              accessibilityLabel="Search friends or find people"
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
+              className="ml-2 flex-1 py-3.5 text-ink"
             />
-          </Pressable>
 
-          {showAddFriend && (
-            <View className="rounded-2xl border border-line bg-card p-4">
-              <View className="flex-row items-center rounded-xl border border-line-strong bg-field px-3">
-                <Ionicons
-                  name="search-outline"
-                  size={18}
-                  color={c.muted}
-                />
-
-                <TextInput
-                  value={search}
-                  onChangeText={(value) => {
-                    setSearch(value);
-                    setSearchResults([]);
-                    setSearchMessage("");
-                    setRequestError("");
-                  }}
-                  placeholder="Search by name or email"
-                  placeholderTextColor={c.muted}
-                  keyboardType="default"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  onSubmitEditing={searchUsers}
-                  returnKeyType="search"
-                  className="ml-2 flex-1 py-3 text-ink"
-                />
-              </View>
-
+            {searching ? (
+              <ActivityIndicator size="small" color={c.accent} />
+            ) : search ? (
               <Pressable
-                onPress={searchUsers}
-                disabled={searching}
-                className="mt-3 items-center rounded-xl bg-emerald-400 py-3"
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+                onPress={() => setSearch("")}
+                hitSlop={10}
               >
-                {searching ? (
-                  <ActivityIndicator color="#07111F" />
-                ) : (
-                  <Text className="font-bold text-slate-950">
-                    Search users
-                  </Text>
-                )}
+                <Ionicons name="close-circle" size={18} color={c.muted} />
               </Pressable>
+            ) : null}
+          </View>
 
-              {!!searchMessage && (
-                <Text className="mt-3 text-sm text-muted">
-                  {searchMessage}
-                </Text>
-              )}
+          {!!searchMessage && (
+            <Text className="mt-3 text-sm text-danger">{searchMessage}</Text>
+          )}
 
-              {!!requestError && (
-                <Text className="mt-3 text-sm text-danger">
-                  {requestError}
-                </Text>
-              )}
+          {!!requestError && (
+            <Text className="mt-3 text-sm text-danger">{requestError}</Text>
+          )}
 
-              {searchResults.map((user) => (
-                <View
-                  key={user.id}
-                  className="mt-4 flex-row items-center"
-                >
-                  <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-emerald-400/15">
-                    <Text className="text-sm font-bold text-accent">
-                      {getInitials(user.name)}
-                    </Text>
-                  </View>
+          {searchResults.length > 0 && (
+            <View className="mt-4">
+              <Text className="mb-3 text-xs font-bold tracking-widest text-muted">
+                PEOPLE YOU CAN ADD
+              </Text>
 
-                  <View className="flex-1">
-                    <Text className="font-semibold text-ink">
-                      {user.name}
-                    </Text>
-                    <Text className="mt-1 text-xs text-muted">
-                      {user.email ?? ""}
-                    </Text>
-                  </View>
-
-                  {user.isFriend ? (
-                    <View className="rounded-xl border border-line-strong bg-raised px-3 py-2">
-                      <Text className="text-xs font-semibold text-muted">
-                        Already friends
+              <View className="overflow-hidden rounded-2xl border border-line bg-card">
+                {searchResults.map((user, index) => (
+                  <View
+                    key={user.id}
+                    className={`flex-row items-center px-4 py-3 ${
+                      index !== searchResults.length - 1
+                        ? "border-b border-line"
+                        : ""
+                    }`}
+                  >
+                    <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-emerald-400/15">
+                      <Text className="text-sm font-bold text-accent">
+                        {getInitials(user.name)}
                       </Text>
                     </View>
-                  ) : (
+
+                    <View className="flex-1">
+                      <Text
+                        numberOfLines={1}
+                        className="font-semibold text-ink"
+                      >
+                        {user.name}
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        className="mt-1 text-xs text-muted"
+                      >
+                        {user.email ?? ""}
+                      </Text>
+                    </View>
+
                     <Pressable
                       onPress={() => sendFriendRequest(user)}
                       disabled={sendingRequestId === user.id}
-                      className="rounded-xl bg-emerald-400 px-3 py-2"
+                      className="ml-3 rounded-xl bg-emerald-400 px-4 py-2"
                     >
                       {sendingRequestId === user.id ? (
                         <ActivityIndicator color="#07111F" />
@@ -583,9 +543,9 @@ export default function FriendsScreen() {
                         </Text>
                       )}
                     </Pressable>
-                  )}
-                </View>
-              ))}
+                  </View>
+                ))}
+              </View>
             </View>
           )}
         </View>
@@ -641,13 +601,13 @@ export default function FriendsScreen() {
             </View>
 
             <Text className="mt-4 text-base font-semibold text-ink">
-              {search && !showAddFriend
+              {search
                 ? "No friends found"
                 : "No friends yet"}
             </Text>
 
             <Text className="mt-1 text-center text-sm text-muted">
-              {search && !showAddFriend
+              {search
                 ? "Try another name"
                 : "Add friends to start sharing expenses"}
             </Text>
