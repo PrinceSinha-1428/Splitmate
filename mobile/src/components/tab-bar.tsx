@@ -32,7 +32,7 @@ export default function TabBar({
   return (
     <View
       className="bg-app px-4 pt-2"
-      style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+      style={{ paddingBottom: Math.max(insets.bottom, 18) }}
     >
       <View className="h-[68px] flex-row items-center rounded-[34px] border border-line bg-card px-2 shadow-lg shadow-accent/20">
         {state.routes.map((route, index) => {
