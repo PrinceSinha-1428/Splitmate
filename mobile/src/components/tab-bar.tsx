@@ -129,11 +129,34 @@ export default function TabBar({
               style={{ flex: focused ? 1.7 : 1 }}
               className="items-center active:opacity-70"
             >
+              {/* The pill is always a real, clipped native view and its tint
+                  layer is always mounted, only faded. Toggling the
+                  background on and off let Android flatten the view while
+                  unselected and recreate it without its radius (seen after
+                  visiting the Add tab), leaving a square highlight.
+                  24 = half of h-12, a true pill. */}
               <View
-                className={`h-12 flex-row items-center justify-center rounded-full ${
-                  focused ? "bg-accent/10 px-3.5" : "px-2"
-                }`}
+                collapsable={false}
+                className="h-12 flex-row items-center justify-center"
+                style={{
+                  borderRadius: 24,
+                  overflow: "hidden",
+                  paddingHorizontal: focused ? 14 : 8,
+                }}
               >
+                <View
+                  pointerEvents="none"
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    right: 0,
+                    bottom: 0,
+                    left: 0,
+                    borderRadius: 24,
+                    backgroundColor: `${c.accent}1A`,
+                    opacity: focused ? 1 : 0,
+                  }}
+                />
                 <AppIcon name={tab.icon} size={28} dim={!focused} />
 
                 {focused ? (
