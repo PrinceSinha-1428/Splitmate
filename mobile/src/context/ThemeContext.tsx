@@ -3,32 +3,35 @@ import type { ReactNode } from "react";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useColorScheme } from "nativewind";
+import { palettes, variant } from "../../theme/palettes";
 
 export type ThemeMode = "light" | "dark";
 
-// Same palette as global.css, for props that need a raw color
-// (icons, spinners, navigation bars).
+// The palette for this build's look, as hex, for props that need a raw
+// colour (icons, spinners, navigation bars).
+const hex = (triplet: string) =>
+  "#" +
+  triplet
+    .split(" ")
+    .map((part) => Number(part).toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase();
+
+const toColors = (tokens: Record<string, string>) => ({
+  app: hex(tokens.app),
+  card: hex(tokens.card),
+  line: hex(tokens.line),
+  ink: hex(tokens.ink),
+  inkSoft: hex(tokens["ink-soft"]),
+  muted: hex(tokens.muted),
+  accent: hex(tokens.accent),
+  danger: hex(tokens.danger),
+  good: hex(tokens.good),
+});
+
 const palette = {
-  light: {
-    app: "#F3EFFF",
-    card: "#FFFFFF",
-    line: "#E4DCFA",
-    inkSoft: "#373255",
-    muted: "#706A8C",
-    accent: "#2B4BFF",
-    danger: "#E11D48",
-    good: "#059669",
-  },
-  dark: {
-    app: "#0D0C1C",
-    card: "#17152E",
-    line: "#242146",
-    inkSoft: "#DCD7F5",
-    muted: "#A09BC3",
-    accent: "#5C78FF",
-    danger: "#FB7185",
-    good: "#34D399",
-  },
+  light: toColors(palettes[variant].light),
+  dark: toColors(palettes[variant].dark),
 };
 
 export type ThemeColors = typeof palette.dark;

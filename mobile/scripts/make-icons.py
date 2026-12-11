@@ -1,6 +1,6 @@
 """Generate the app icon, Android adaptive foreground, splash logo and favicon.
 
-Usage: python3 scripts/make-icons.py <background hex> <glow hex>
+Usage: python3 scripts/make-icons.py <background hex> <glow hex> [output dir]
 The mark is a white disc split by a diagonal gap, with the halves nudged
 apart: one bill, two shares.
 """
@@ -8,7 +8,7 @@ import math
 import sys
 from PIL import Image, ImageDraw, ImageFilter
 
-OUT = "assets/images"
+OUT = sys.argv[3] if len(sys.argv) > 3 else "assets/images"
 SS = 4  # supersampling factor for smooth edges
 
 

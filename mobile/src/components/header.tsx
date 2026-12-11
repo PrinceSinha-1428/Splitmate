@@ -21,6 +21,11 @@ import { useTheme } from "@/context/ThemeContext";
 import type { ThemeMode } from "@/context/ThemeContext";
 import { Skeleton, SkeletonRow } from "@/components/skeleton";
 import QuickActions from "@/components/quick-actions";
+import {
+  MoonrowActions,
+  MoonrowBalanceCard,
+} from "@/components/moonrow-home";
+import { variant } from "../../theme/palettes";
 
 type ExpenseParticipant = {
   userId?: string;
@@ -449,86 +454,101 @@ const Header = () => {
           </View>
         </View>
 
-        {/* Balance card */}
-        <View className="overflow-hidden rounded-[32px] bg-accent p-5">
-          <View className="absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/10" />
-          <View className="absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-white/10" />
+        {/* Balance card and shortcuts, in this build's look */}
+        {variant === "moonrow" ? (
+          <>
+            <MoonrowBalanceCard
+              loading={loadingBalance}
+              net={netBalance}
+              due={due}
+              owed={owed}
+              format={formatAmount}
+            />
+            <MoonrowActions />
+          </>
+        ) : (
+          <>
+            <View className="overflow-hidden rounded-[32px] bg-accent p-5">
+              <View className="absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/10" />
+              <View className="absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-white/10" />
 
-          <View className="flex-row items-start justify-between">
-            <View className="mr-3 flex-1">
-              <Text className="text-sm font-semibold text-white/80">
-                Total balance
-              </Text>
+              <View className="flex-row items-start justify-between">
+                <View className="mr-3 flex-1">
+                  <Text className="text-sm font-semibold text-white/80">
+                    Total balance
+                  </Text>
 
-              {loadingBalance ? (
-                <View className="mt-3">
-                  <BalanceSkeleton />
+                  {loadingBalance ? (
+                    <View className="mt-3">
+                      <BalanceSkeleton />
+                    </View>
+                  ) : (
+                    <Text
+                      className="mt-2 text-4xl font-extrabold text-white"
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    >
+                      {netBalance < 0 ? "- " : ""}₹
+                      {formatAmount(Math.abs(netBalance))}
+                    </Text>
+                  )}
+
+                  <View className="mt-3 self-start rounded-full bg-white/20 px-3 py-1.5">
+                    <Text className="text-xs font-semibold text-white">
+                      {loadingBalance
+                        ? "Calculating your balance"
+                        : netBalance > 0
+                          ? "You are owed overall"
+                          : netBalance < 0
+                            ? "You owe overall"
+                            : "You are all settled up"}
+                    </Text>
+                  </View>
                 </View>
-              ) : (
-                <Text
-                  className="mt-2 text-4xl font-extrabold text-white"
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                >
-                  {netBalance < 0 ? "- " : ""}₹
-                  {formatAmount(Math.abs(netBalance))}
-                </Text>
-              )}
 
-              <View className="mt-3 self-start rounded-full bg-white/20 px-3 py-1.5">
-                <Text className="text-xs font-semibold text-white">
-                  {loadingBalance
-                    ? "Calculating your balance"
-                    : netBalance > 0
-                      ? "You are owed overall"
-                      : netBalance < 0
-                        ? "You owe overall"
-                        : "You are all settled up"}
-                </Text>
+                <AppIcon name="account-balance-wallet" size={60} />
+              </View>
+
+              <View className="mt-5 flex-row gap-3">
+                <View className="flex-1 flex-row items-center rounded-2xl bg-white/15 p-3">
+                  <AppIcon name="north-east" size={30} />
+                  <View className="ml-2.5 flex-1">
+                    <Text className="text-xs text-white/80">You owe</Text>
+                    {loadingBalance ? (
+                      <Skeleton className="mt-1 h-4 w-16" />
+                    ) : (
+                      <Text
+                        className="text-base font-bold text-white"
+                        numberOfLines={1}
+                      >
+                        ₹{formatAmount(due)}
+                      </Text>
+                    )}
+                  </View>
+                </View>
+
+                <View className="flex-1 flex-row items-center rounded-2xl bg-white/15 p-3">
+                  <AppIcon name="south-west" size={30} />
+                  <View className="ml-2.5 flex-1">
+                    <Text className="text-xs text-white/80">You're owed</Text>
+                    {loadingBalance ? (
+                      <Skeleton className="mt-1 h-4 w-16" />
+                    ) : (
+                      <Text
+                        className="text-base font-bold text-white"
+                        numberOfLines={1}
+                      >
+                        ₹{formatAmount(owed)}
+                      </Text>
+                    )}
+                  </View>
+                </View>
               </View>
             </View>
 
-            <AppIcon name="account-balance-wallet" size={60} />
-          </View>
-
-          <View className="mt-5 flex-row gap-3">
-            <View className="flex-1 flex-row items-center rounded-2xl bg-white/15 p-3">
-              <AppIcon name="north-east" size={30} />
-              <View className="ml-2.5 flex-1">
-                <Text className="text-xs text-white/80">You owe</Text>
-                {loadingBalance ? (
-                  <Skeleton className="mt-1 h-4 w-16" />
-                ) : (
-                  <Text
-                    className="text-base font-bold text-white"
-                    numberOfLines={1}
-                  >
-                    ₹{formatAmount(due)}
-                  </Text>
-                )}
-              </View>
-            </View>
-
-            <View className="flex-1 flex-row items-center rounded-2xl bg-white/15 p-3">
-              <AppIcon name="south-west" size={30} />
-              <View className="ml-2.5 flex-1">
-                <Text className="text-xs text-white/80">You're owed</Text>
-                {loadingBalance ? (
-                  <Skeleton className="mt-1 h-4 w-16" />
-                ) : (
-                  <Text
-                    className="text-base font-bold text-white"
-                    numberOfLines={1}
-                  >
-                    ₹{formatAmount(owed)}
-                  </Text>
-                )}
-              </View>
-            </View>
-          </View>
-        </View>
-
-        <QuickActions />
+            <QuickActions />
+          </>
+        )}
 
         {/* Recent activity */}
         <View className="mb-3 mt-7 flex-row items-center justify-between">

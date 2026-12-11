@@ -5,10 +5,11 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { UserProvider, useUser } from "@/context/UserContext";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
+import { variant } from "../../theme/palettes";
 import "../../global.css";
 
 // Same colour as the native splash in app.json, so the hand-over is seamless.
-const SPLASH_BACKGROUND = "#F3EFFF";
+const SPLASH_BACKGROUND = variant === "moonrow" ? "#F1F2F5" : "#F3EFFF";
 
 function RootNavigator() {
   const { user, loading } = useUser();
@@ -42,7 +43,9 @@ function RootNavigator() {
         }}
       >
         <Image
-          source={require("../../assets/images/splash-icon.png")}
+          source={variant === "moonrow"
+              ? require("../../assets/images/moonrow/splash-icon.png")
+              : require("../../assets/images/splash-icon.png")}
           resizeMode="contain"
           style={{ width: 140, height: 140 }}
         />

@@ -4,6 +4,8 @@ import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AppIcon from "@/components/app-icon";
 import type { AppIconName } from "@/components/app-icon";
+import { useThemeColors } from "@/context/ThemeContext";
+import { variant } from "../../theme/palettes";
 
 type TabBarProps = Parameters<
   NonNullable<ComponentProps<typeof Tabs>["tabBar"]>
@@ -28,6 +30,55 @@ export default function TabBar({
   navigateToTab,
 }: TabBarProps) {
   const insets = useSafeAreaInsets();
+  const c = useThemeColors();
+
+  // MoonRow look: a flat white bar with small line icons and labels; the
+  // selected tab turns orange.
+  if (variant === "moonrow") {
+    return (
+      <View
+        className="flex-row border-t border-line bg-card px-2 pt-2"
+        style={{ paddingBottom: Math.max(insets.bottom, 10) }}
+      >
+        {state.routes.map((route, index) => {
+          const tab = TABS[route.name];
+          if (!tab) return null;
+
+          const focused = state.index === index;
+          const tint = focused ? c.accent : c.muted;
+
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="tab"
+              accessibilityLabel={tab.label}
+              accessibilityState={{ selected: focused }}
+              onPress={() => {
+                const event = emitter.emit({
+                  type: "tabPress",
+                  target: route.key,
+                  canPreventDefault: true,
+                });
+
+                if (!focused && !event.defaultPrevented) {
+                  navigateToTab(route.key);
+                }
+              }}
+              className="flex-1 items-center py-1.5 active:opacity-70"
+            >
+              <AppIcon name={tab.icon} size={22} color={tint} />
+              <Text
+                className="mt-1 text-[10px] font-semibold"
+                style={{ color: tint }}
+              >
+                {tab.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  }
 
   return (
     <View

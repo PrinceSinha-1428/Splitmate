@@ -2,43 +2,4 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Theme tokens as "R G B" so Tailwind opacity modifiers keep working.
-   Lavender backdrop, white surfaces, electric-blue accent. "good" is the green
-   used only for money owed to you and success states. */
-@layer base {
-  :root {
-    --app: 243 239 255;
-    --card: 255 255 255;
-    --raised: 236 230 255;
-    --raised-strong: 221 212 255;
-    --field: 250 248 255;
-    --line: 228 220 250;
-    --line-strong: 205 194 245;
-    --ink: 20 18 40;
-    --ink-soft: 55 50 85;
-    --muted: 112 106 140;
-    --faint: 160 155 185;
-    --accent: 43 75 255;
-    --danger: 225 29 72;
-    --good: 5 150 105;
-    --warn: 180 83 9;
-  }
-
-  .dark:root {
-    --app: 13 12 28;
-    --card: 23 21 46;
-    --raised: 36 33 70;
-    --raised-strong: 52 48 98;
-    --field: 8 7 20;
-    --line: 36 33 70;
-    --line-strong: 52 48 98;
-    --ink: 255 255 255;
-    --ink-soft: 220 215 245;
-    --muted: 160 155 195;
-    --faint: 110 105 145;
-    --accent: 92 120 255;
-    --danger: 251 113 133;
-    --good: 52 211 153;
-    --warn: 252 211 77;
-  }
-}
+/* Theme colours are injected by tailwind.config.js from theme/palettes.js. */

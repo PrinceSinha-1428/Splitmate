@@ -2,6 +2,7 @@ import { View } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
+import { variant } from "../../theme/palettes";
 
 type Glyph = ComponentProps<typeof MaterialCommunityIcons>["name"];
 
@@ -54,6 +55,11 @@ const icons = {
 
 export type AppIconName = keyof typeof icons;
 
+// In the MoonRow look every tile is a navy disc, with orange kept for "Add".
+const MOONROW = variant === "moonrow";
+const MOONROW_TILE = "#1B2647";
+const MOONROW_ADD = "#F26522";
+
 // Below this size a tile would be a smudge, so the bare glyph is drawn.
 const TILE_MIN_SIZE = 24;
 
@@ -76,6 +82,11 @@ export default function AppIcon({
 }: AppIconProps) {
   const spec: IconSpec = icons[name];
   const opacity = dim ? 0.5 : 1;
+  const tileColor = !MOONROW
+    ? spec.hue
+    : name === "add" || name === "add-circle"
+      ? MOONROW_ADD
+      : MOONROW_TILE;
 
   if (spec.plain || size < TILE_MIN_SIZE) {
     return (
@@ -94,8 +105,8 @@ export default function AppIcon({
         {
           width: size,
           height: size,
-          borderRadius: size * 0.32,
-          backgroundColor: spec.hue,
+          borderRadius: MOONROW ? size / 2 : size * 0.32,
+          backgroundColor: tileColor,
           alignItems: "center",
           justifyContent: "center",
           overflow: "hidden",
@@ -114,12 +125,12 @@ export default function AppIcon({
           height: size,
           borderRadius: size,
           backgroundColor: "#FFFFFF",
-          opacity: 0.18,
+          opacity: MOONROW ? 0 : 0.18,
         }}
       />
       <MaterialCommunityIcons
         name={spec.glyph}
-        size={Math.round(size * 0.6)}
+        size={Math.round(size * (MOONROW ? 0.54 : 0.6))}
         color="#FFFFFF"
       />
     </View>
