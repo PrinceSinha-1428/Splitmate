@@ -100,7 +100,7 @@ export default function LoginScreen() {
             Expenses made simple
           </Text>
 
-          <View className="mt-4 h-1 w-full rounded-full bg-[#35D07F]" />
+          <View className="mt-4 h-1 w-full rounded-full bg-accent" />
 
           <Text className="mt-5 mb-1 text-sm font-medium text-ink">
             Good friends. Shared moments. Simple expenses.
@@ -124,7 +124,7 @@ export default function LoginScreen() {
 
             <TextInput
               ref={emailRef}
-              className="rounded-xl border border-line-strong bg-card px-4 py-4 text-ink"
+              className="rounded-2xl border border-line-strong bg-card px-4 py-4 text-ink"
               placeholder="you@example.com"
               placeholderTextColor={c.muted}
               value={email}
@@ -144,7 +144,7 @@ export default function LoginScreen() {
 
             <TextInput
               ref={passwordRef}
-              className="rounded-xl border border-line-strong bg-card px-4 py-4 text-ink"
+              className="rounded-2xl border border-line-strong bg-card px-4 py-4 text-ink"
               placeholder="Enter your password"
               placeholderTextColor={c.muted}
               value={password}
@@ -158,16 +158,16 @@ export default function LoginScreen() {
             />
 
             <Pressable
-              className={`mt-8 items-center rounded-xl bg-[#35D07F] py-4 ${
+              className={`mt-8 items-center rounded-full bg-accent py-4 ${
                 loading ? "opacity-70" : ""
               }`}
               onPress={handleLogin}
               disabled={loading}
             >
               {loading ? (
-                <ActivityIndicator color={c.app} />
+                <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text className="font-bold text-[#0B1220]">
+                <Text className="font-bold text-white">
                   Login
                 </Text>
               )}
@@ -208,10 +208,10 @@ export default function LoginScreen() {
             </Text>
 
             <Pressable
-              className="mt-5 items-center rounded-xl bg-[#35D07F] py-3"
+              className="mt-5 items-center rounded-full bg-accent py-3"
               onPress={() => setModalVisible(false)}
             >
-              <Text className="font-bold text-[#0B1220]">
+              <Text className="font-bold text-white">
                 OK
               </Text>
             </Pressable>

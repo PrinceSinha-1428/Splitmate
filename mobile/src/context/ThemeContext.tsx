@@ -10,22 +10,24 @@ export type ThemeMode = "light" | "dark";
 // (icons, spinners, navigation bars).
 const palette = {
   light: {
-    app: "#F3F6FA",
+    app: "#F3EFFF",
     card: "#FFFFFF",
-    line: "#E2E8F0",
-    inkSoft: "#334155",
-    muted: "#64748B",
-    accent: "#059669",
+    line: "#E4DCFA",
+    inkSoft: "#373255",
+    muted: "#706A8C",
+    accent: "#2B4BFF",
     danger: "#E11D48",
+    good: "#059669",
   },
   dark: {
-    app: "#0B1220",
-    card: "#111B2E",
-    line: "#1E293B",
-    inkSoft: "#CBD5E1",
-    muted: "#94A3B8",
-    accent: "#34D399",
+    app: "#0D0C1C",
+    card: "#17152E",
+    line: "#242146",
+    inkSoft: "#DCD7F5",
+    muted: "#A09BC3",
+    accent: "#5C78FF",
     danger: "#FB7185",
+    good: "#34D399",
   },
 };
 
@@ -61,8 +63,8 @@ async function storeMode(mode: ThemeMode): Promise<void> {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const { colorScheme, setColorScheme } = useColorScheme();
-  // The app has always been dark, so that stays the default.
-  const [mode, setModeState] = useState<ThemeMode>("dark");
+  // Light is the default; a saved choice overrides it.
+  const [mode, setModeState] = useState<ThemeMode>("light");
 
   useEffect(() => {
     readStoredMode()

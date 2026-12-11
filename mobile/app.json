@@ -13,8 +13,8 @@
     "android": {
       "icon": "./assets/images/app-icon.png",
       "adaptiveIcon": {
-        "backgroundColor": "#071A1C",
-        "foregroundImage": "./assets/images/app-icon.png"
+        "backgroundColor": "#2B4BFF",
+        "foregroundImage": "./assets/images/adaptive-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.princesinha.mobile"
@@ -28,9 +28,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#010504",
-          "image": "./assets/images/app-icon.png",
-          "imageWidth": 200
+          "backgroundColor": "#F3EFFF",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 140
         }
       ]
     ],

@@ -2,39 +2,43 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Theme tokens as "R G B" so Tailwind opacity modifiers keep working. */
+/* Theme tokens as "R G B" so Tailwind opacity modifiers keep working.
+   Lavender backdrop, white surfaces, electric-blue accent. "good" is the green
+   used only for money owed to you and success states. */
 @layer base {
   :root {
-    --app: 243 246 250;
+    --app: 243 239 255;
     --card: 255 255 255;
-    --raised: 233 238 245;
-    --raised-strong: 219 226 236;
-    --field: 248 250 252;
-    --line: 226 232 240;
-    --line-strong: 203 213 225;
-    --ink: 15 23 42;
-    --ink-soft: 51 65 85;
-    --muted: 100 116 139;
-    --faint: 148 163 184;
-    --accent: 5 150 105;
+    --raised: 236 230 255;
+    --raised-strong: 221 212 255;
+    --field: 250 248 255;
+    --line: 228 220 250;
+    --line-strong: 205 194 245;
+    --ink: 20 18 40;
+    --ink-soft: 55 50 85;
+    --muted: 112 106 140;
+    --faint: 160 155 185;
+    --accent: 43 75 255;
     --danger: 225 29 72;
+    --good: 5 150 105;
     --warn: 180 83 9;
   }
 
   .dark:root {
-    --app: 11 18 32;
-    --card: 17 27 46;
-    --raised: 30 41 59;
-    --raised-strong: 51 65 85;
-    --field: 2 6 23;
-    --line: 30 41 59;
-    --line-strong: 51 65 85;
+    --app: 13 12 28;
+    --card: 23 21 46;
+    --raised: 36 33 70;
+    --raised-strong: 52 48 98;
+    --field: 8 7 20;
+    --line: 36 33 70;
+    --line-strong: 52 48 98;
     --ink: 255 255 255;
-    --ink-soft: 203 213 225;
-    --muted: 148 163 184;
-    --faint: 100 116 139;
-    --accent: 52 211 153;
+    --ink-soft: 220 215 245;
+    --muted: 160 155 195;
+    --faint: 110 105 145;
+    --accent: 92 120 255;
     --danger: 251 113 133;
+    --good: 52 211 153;
     --warn: 252 211 77;
   }
 }

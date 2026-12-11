@@ -1,3 +1,4 @@
+import StatusView from "@/components/status-view";
 import { useThemeColors } from "@/context/ThemeContext";
 import React, {
   useCallback,
@@ -12,13 +13,14 @@ import {
   Modal,
   ScrollView,
 } from "react-native";
-import { Entypo, Feather, Ionicons } from "@expo/vector-icons";
-import { useFocusEffect } from "expo-router";
+import AppIcon from "@/components/app-icon";
+import { useFocusEffect, useRouter } from "expo-router";
 import { api } from "@/services/api";
 import { useUser } from "@/context/UserContext";
 import { useTheme } from "@/context/ThemeContext";
 import type { ThemeMode } from "@/context/ThemeContext";
-import { Skeleton } from "@/components/skeleton";
+import { Skeleton, SkeletonRow } from "@/components/skeleton";
+import QuickActions from "@/components/quick-actions";
 
 type ExpenseParticipant = {
   userId?: string;
@@ -33,7 +35,10 @@ type Expense = {
   myShare?: number | string;
   paymentStatus?: string;
   participants?: ExpenseParticipant[];
+  createdAt?: string;
 };
+
+type RecentExpense = Expense & { mine: boolean };
 
 type NotificationItem = {
   id: string;
@@ -145,6 +150,8 @@ const Header = () => {
   const [due, setDue] = useState<number>(0);
   const [owed, setOwed] = useState<number>(0);
   const [loadingBalance, setLoadingBalance] = useState<boolean>(true);
+  const [recent, setRecent] = useState<RecentExpense[]>([]);
+  const router = useRouter();
 
   const [notificationCount, setNotificationCount] = useState<number>(0);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -191,6 +198,22 @@ const Header = () => {
 
         return sum + unpaidShares;
       }, 0);
+
+      // Newest few expenses from both lists, for the home feed.
+      const byId = new Map<string, RecentExpense>();
+      for (const expense of sharedExpenses) {
+        byId.set(String(expense.id), { ...expense, mine: false });
+      }
+      for (const expense of createdExpenses) {
+        byId.set(String(expense.id), { ...expense, mine: true });
+      }
+      setRecent(
+        Array.from(byId.values())
+          .sort((a, b) =>
+            (b.createdAt ?? "").localeCompare(a.createdAt ?? "")
+          )
+          .slice(0, 4)
+      );
 
       setDue(totalDue);
       setOwed(totalOwed);
@@ -369,9 +392,9 @@ const Header = () => {
 
   return (
     <>
-      <View className="bg-app px-5 pb-6 pt-4">
+      <View className="bg-app px-5 pb-8 pt-4">
         {/* Greeting and actions */}
-        <View className="mb-6 flex-row items-center justify-between">
+        <View className="mb-5 flex-row items-center justify-between">
           <View className="mr-3 flex-1">
             <Text className="text-sm text-muted">
               Hi, {getGreeting()}
@@ -394,17 +417,17 @@ const Header = () => {
                   : "Notifications"
               }
               onPress={openNotifications}
-              className="h-11 w-11 items-center justify-center rounded-full bg-raised active:bg-raised-strong"
+              className="h-12 w-12 items-center justify-center rounded-3xl border border-line bg-card active:bg-raised"
             >
-              <Ionicons
-                name="notifications-outline"
+              <AppIcon
+                name="notifications-none"
                 size={21}
                 color={c.inkSoft}
               />
 
               {notificationCount > 0 && (
-                <View className="absolute -right-1 -top-1 min-w-[19px] h-[19px] items-center justify-center rounded-full border-2 border-app bg-rose-500 px-1">
-                  <Text className="text-[10px] font-bold text-white">
+                <View className="absolute -right-1 -top-1 min-w-[19px] h-[19px] items-center justify-center rounded-full border-2 border-app bg-ink px-1">
+                  <Text className="text-[10px] font-bold text-app">
                     {notificationCount > 9
                       ? "9+"
                       : notificationCount}
@@ -417,124 +440,158 @@ const Header = () => {
               accessibilityRole="button"
               accessibilityLabel="Profile"
               onPress={() => setProfileMenuVisible(true)}
-              className="h-11 w-11 items-center justify-center rounded-full border-2 border-emerald-500 active:bg-raised"
+              className="h-12 w-12 items-center justify-center rounded-2xl bg-accent active:opacity-80"
             >
-              <Text className="text-base font-bold text-accent">
+              <Text className="text-base font-bold text-white">
                 {initial}
               </Text>
             </Pressable>
           </View>
         </View>
 
-        {/* Net balance */}
-        <View className="mb-4 overflow-hidden rounded-3xl bg-raised p-5">
-          <View className="mb-4 flex-row items-center justify-between">
-            <Text className="text-sm font-medium text-ink-soft">
-              Your total balance
-            </Text>
+        {/* Balance card */}
+        <View className="overflow-hidden rounded-[32px] bg-accent p-5">
+          <View className="absolute -right-10 -top-12 h-44 w-44 rounded-full bg-white/10" />
+          <View className="absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-white/10" />
 
-            <View className="h-9 w-9 items-center justify-center rounded-full bg-raised-strong">
-              <Entypo
-                name="wallet"
-                size={22}
-                color={c.accent}
-              />
+          <View className="flex-row items-start justify-between">
+            <View className="mr-3 flex-1">
+              <Text className="text-sm font-semibold text-white/80">
+                Total balance
+              </Text>
+
+              {loadingBalance ? (
+                <View className="mt-3">
+                  <BalanceSkeleton />
+                </View>
+              ) : (
+                <Text
+                  className="mt-2 text-4xl font-extrabold text-white"
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {netBalance < 0 ? "- " : ""}₹
+                  {formatAmount(Math.abs(netBalance))}
+                </Text>
+              )}
+
+              <View className="mt-3 self-start rounded-full bg-white/20 px-3 py-1.5">
+                <Text className="text-xs font-semibold text-white">
+                  {loadingBalance
+                    ? "Calculating your balance"
+                    : netBalance > 0
+                      ? "You are owed overall"
+                      : netBalance < 0
+                        ? "You owe overall"
+                        : "You are all settled up"}
+                </Text>
+              </View>
             </View>
+
+            <AppIcon name="account-balance-wallet" size={60} />
           </View>
 
-          {loadingBalance ? (
-            <BalanceSkeleton />
-          ) : (
-            <Text
-            className={`text-3xl font-bold ${
-              netBalance < 0 ? "text-danger" : "text-accent"
-            }`}
-          >
-            {netBalance < 0 ? "- " : ""}
-            ₹{formatAmount(Math.abs(netBalance))}
-          </Text>
-          )}
+          <View className="mt-5 flex-row gap-3">
+            <View className="flex-1 flex-row items-center rounded-2xl bg-white/15 p-3">
+              <AppIcon name="north-east" size={30} />
+              <View className="ml-2.5 flex-1">
+                <Text className="text-xs text-white/80">You owe</Text>
+                {loadingBalance ? (
+                  <Skeleton className="mt-1 h-4 w-16" />
+                ) : (
+                  <Text
+                    className="text-base font-bold text-white"
+                    numberOfLines={1}
+                  >
+                    ₹{formatAmount(due)}
+                  </Text>
+                )}
+              </View>
+            </View>
 
-          <View className="mt-4 flex-row items-center">
-            <View
-              className={`mr-2 h-2 w-2 rounded-full ${
-                netBalance > 0
-                  ? "bg-emerald-400"
-                  : netBalance < 0
-                    ? "bg-rose-400"
-                    : "bg-muted"
-              }`}
-            />
-
-            <Text className="text-xs text-muted">
-              {loadingBalance
-                ? "Calculating your balance"
-                : netBalance > 0
-                  ? "You are owed overall"
-                  : netBalance < 0
-                    ? "You owe overall"
-                    : "You are all settled up"}
-            </Text>
+            <View className="flex-1 flex-row items-center rounded-2xl bg-white/15 p-3">
+              <AppIcon name="south-west" size={30} />
+              <View className="ml-2.5 flex-1">
+                <Text className="text-xs text-white/80">You're owed</Text>
+                {loadingBalance ? (
+                  <Skeleton className="mt-1 h-4 w-16" />
+                ) : (
+                  <Text
+                    className="text-base font-bold text-white"
+                    numberOfLines={1}
+                  >
+                    ₹{formatAmount(owed)}
+                  </Text>
+                )}
+              </View>
+            </View>
           </View>
         </View>
 
-        {/* You owe / you're owed */}
-        <View className="flex-row gap-3">
-          <View className="flex-1 rounded-2xl border border-rose-400/20 bg-rose-400/10 p-4">
-            <View className="mb-3 flex-row items-center">
-              <View className="mr-2 h-8 w-8 items-center justify-center rounded-full bg-rose-400/15">
-                <Feather
-                  name="arrow-up-right"
-                  size={18}
-                  color={c.danger}
-                />
-              </View>
+        <QuickActions />
 
-              <Text className="text-sm font-medium text-danger">
-                You owe
-              </Text>
+        {/* Recent activity */}
+        <View className="mb-3 mt-7 flex-row items-center justify-between">
+          <Text className="text-lg font-bold text-ink">Recent activity</Text>
+
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={10}
+            onPress={() => router.push("/activity" as never)}
+          >
+            <Text className="text-sm font-semibold text-accent">See all</Text>
+          </Pressable>
+        </View>
+
+        <View className="overflow-hidden rounded-3xl border border-line bg-card">
+          {loadingBalance ? (
+            <View className="px-4 py-1" accessibilityLabel="Loading activity">
+              {[1, 2, 3].map((item) => (
+                <SkeletonRow key={item} />
+              ))}
             </View>
+          ) : recent.length === 0 ? (
+            <StatusView
+              compact
+              icon="receipt-long"
+              title="No expenses yet"
+              message="Split your first bill and it will show up here."
+              actionLabel="Add expense"
+              onAction={() => router.push("/add-expense" as never)}
+            />
+          ) : (
+            recent.map((expense, index) => (
+              <View
+                key={expense.id}
+                className={`flex-row items-center px-4 py-3.5 ${
+                  index !== recent.length - 1 ? "border-b border-line" : ""
+                }`}
+              >
+                <View className="mr-3 h-12 w-12 items-center justify-center rounded-2xl bg-raised">
+                  <AppIcon name="receipt-long" size={28} />
+                </View>
 
-            {loadingBalance ? (
-              <BalanceSkeleton />
-            ) : (
-              <Text className="text-xl font-bold text-ink">
-                ₹{formatAmount(due)}
-              </Text>
-            )}
+                <View className="mr-3 flex-1">
+                  <Text
+                    numberOfLines={1}
+                    className="text-base font-semibold text-ink"
+                  >
+                    {expense.description || "Expense"}
+                  </Text>
+                  <Text className="mt-0.5 text-xs text-muted">
+                    {expense.mine ? "You paid" : "Shared with you"}
+                    {expense.createdAt
+                      ? ` · ${formatNotificationDate(expense.createdAt)}`
+                      : ""}
+                  </Text>
+                </View>
 
-            <Text className="mt-1 text-xs text-danger/70">
-              To friends
-            </Text>
-          </View>
-
-          <View className="flex-1 rounded-2xl border border-emerald-400/20 bg-emerald-400/10 p-4">
-            <View className="mb-3 flex-row items-center">
-              <View className="mr-2 h-8 w-8 items-center justify-center rounded-full bg-emerald-400/15">
-                <Feather
-                  name="arrow-down-left"
-                  size={18}
-                  color={c.accent}
-                />
+                <Text className="text-base font-bold text-ink">
+                  ₹{formatAmount(toAmount(expense.totalAmount))}
+                </Text>
               </View>
-
-              <Text className="text-sm font-medium text-accent">
-                You're owed
-              </Text>
-            </View>
-
-            {loadingBalance ? (
-              <BalanceSkeleton />
-            ) : (
-              <Text className="text-xl font-bold text-ink">
-                ₹{formatAmount(owed)}
-              </Text>
-            )}
-
-            <Text className="mt-1 text-xs text-accent/70">
-              By friends
-            </Text>
-          </View>
+            ))
+          )}
         </View>
       </View>
 
@@ -577,7 +634,7 @@ const Header = () => {
                 Appearance
               </Text>
 
-              <View className="flex-row rounded-xl bg-raised p-1">
+              <View className="flex-row rounded-2xl bg-raised p-1">
                 {THEME_OPTIONS.map((option) => {
                   const selected = mode === option.mode;
 
@@ -587,13 +644,13 @@ const Header = () => {
                       accessibilityRole="button"
                       accessibilityState={{ selected }}
                       onPress={() => setMode(option.mode)}
-                      className={`flex-1 items-center rounded-lg py-2 ${
-                        selected ? "bg-emerald-400" : ""
+                      className={`flex-1 items-center rounded-full py-2 ${
+                        selected ? "bg-accent" : ""
                       }`}
                     >
                       <Text
                         className={`text-xs font-semibold ${
-                          selected ? "text-slate-950" : "text-ink-soft"
+                          selected ? "text-white" : "text-ink-soft"
                         }`}
                       >
                         {option.label}
@@ -612,8 +669,8 @@ const Header = () => {
               }}
               className="flex-row items-center px-4 py-3.5 active:bg-raised"
             >
-              <Ionicons
-                name="log-out-outline"
+              <AppIcon
+                name="logout"
                 size={18}
                 color={c.danger}
               />
@@ -645,9 +702,9 @@ const Header = () => {
           >
             <View className="flex-row items-center justify-between border-b border-line px-5 py-4">
               <View className="flex-row items-center">
-                <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-emerald-400/10">
-                  <Ionicons
-                    name="notifications-outline"
+                <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-accent/10">
+                  <AppIcon
+                    name="notifications-none"
                     size={22}
                     color={c.accent}
                   />
@@ -674,7 +731,7 @@ const Header = () => {
                 }
                 className="h-9 w-9 items-center justify-center rounded-full bg-raised"
               >
-                <Ionicons
+                <AppIcon
                   name="close"
                   size={20}
                   color={c.inkSoft}
@@ -716,38 +773,22 @@ const Header = () => {
                   ))}
                 </View>
               ) : notificationError ? (
-                <View className="items-center px-6 py-8">
-                  <Text className="text-center text-sm text-danger">
-                    {notificationError}
-                  </Text>
-
-                  <Pressable
-                    onPress={loadNotifications}
-                    className="mt-4 rounded-xl bg-raised px-4 py-2"
-                  >
-                    <Text className="font-semibold text-ink">
-                      Retry
-                    </Text>
-                  </Pressable>
-                </View>
+                <StatusView
+                  compact
+                  tone="error"
+                  icon="cloud-off"
+                  title="Couldn't load notifications"
+                  message={notificationError}
+                  actionLabel="Retry"
+                  onAction={loadNotifications}
+                />
               ) : notifications.length === 0 ? (
-                <View className="items-center px-6 py-10">
-                  <View className="mb-4 h-16 w-16 items-center justify-center rounded-full bg-raised">
-                    <Ionicons
-                      name="notifications-off-outline"
-                      size={30}
-                      color={c.muted}
-                    />
-                  </View>
-
-                  <Text className="text-base font-semibold text-ink">
-                    You're all caught up
-                  </Text>
-
-                  <Text className="mt-2 text-center text-sm leading-5 text-muted">
-                    Expense updates and friend activity will appear here.
-                  </Text>
-                </View>
+                <StatusView
+                  compact
+                  icon="notifications-off"
+                  title="You're all caught up"
+                  message="Expense updates and friend activity will appear here."
+                />
               ) : (
                 notifications.map((notification) => (
                   <Pressable
@@ -763,8 +804,8 @@ const Header = () => {
                   >
                     <View className="flex-row items-start">
                       <View className="mr-3 mt-1 h-9 w-9 items-center justify-center rounded-full bg-raised">
-                        <Ionicons
-                          name="notifications-outline"
+                        <AppIcon
+                          name="notifications-none"
                           size={18}
                           color={c.accent}
                         />
@@ -777,7 +818,7 @@ const Header = () => {
                           </Text>
 
                           {!notification.isRead && (
-                            <View className="h-2 w-2 rounded-full bg-emerald-400" />
+                            <View className="h-2 w-2 rounded-full bg-accent" />
                           )}
                         </View>
 
@@ -803,9 +844,9 @@ const Header = () => {
                 onPress={() =>
                   setNotificationModalVisible(false)
                 }
-                className="items-center rounded-xl bg-emerald-500 py-3 active:bg-emerald-600"
+                className="items-center rounded-full bg-accent py-3 active:opacity-80"
               >
-                <Text className="font-semibold text-slate-950">
+                <Text className="font-semibold text-white">
                   Close
                 </Text>
               </Pressable>
@@ -824,8 +865,8 @@ const Header = () => {
       >
         <View className="flex-1 items-center justify-center bg-black/70 px-6">
           <View className="w-full max-w-sm rounded-3xl border border-line-strong bg-card p-6">
-            <View className="mb-4 h-14 w-14 items-center justify-center rounded-full bg-emerald-400/10">
-              <Ionicons
+            <View className="mb-4 h-14 w-14 items-center justify-center rounded-full bg-accent/10">
+              <AppIcon
                 name="notifications"
                 size={28}
                 color={c.accent}
@@ -852,7 +893,7 @@ const Header = () => {
             <View className="mt-6 flex-row gap-3">
               <Pressable
                 onPress={() => setNewNotification(null)}
-                className="flex-1 items-center rounded-xl bg-raised py-3"
+                className="flex-1 items-center rounded-2xl bg-raised py-3"
               >
                 <Text className="font-semibold text-ink">
                   Dismiss
@@ -871,9 +912,9 @@ const Header = () => {
                   setNotificationModalVisible(true);
                   await loadNotifications();
                 }}
-                className="flex-1 items-center rounded-xl bg-emerald-500 py-3"
+                className="flex-1 items-center rounded-full bg-accent py-3"
               >
-                <Text className="font-semibold text-slate-950">
+                <Text className="font-semibold text-white">
                   View
                 </Text>
               </Pressable>

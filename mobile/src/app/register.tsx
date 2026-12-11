@@ -128,7 +128,7 @@ export default function RegisterScreen() {
             Expenses made simple
           </Text>
 
-          <View className="mt-4 h-1 w-full rounded-full bg-[#35D07F]" />
+          <View className="mt-4 h-1 w-full rounded-full bg-accent" />
 
           <Text className="mt-5 mb-1 text-sm font-medium text-ink">
             Good friends. Shared moments. Simple expenses.
@@ -152,7 +152,7 @@ export default function RegisterScreen() {
 
             <TextInput
               ref={nameRef}
-              className="rounded-xl border border-line-strong bg-card px-4 py-4 text-ink"
+              className="rounded-2xl border border-line-strong bg-card px-4 py-4 text-ink"
               placeholder="Your name"
               placeholderTextColor={c.muted}
               value={name}
@@ -171,7 +171,7 @@ export default function RegisterScreen() {
 
             <TextInput
               ref={emailRef}
-              className="rounded-xl border border-line-strong bg-card px-4 py-4 text-ink"
+              className="rounded-2xl border border-line-strong bg-card px-4 py-4 text-ink"
               placeholder="you@example.com"
               placeholderTextColor={c.muted}
               value={email}
@@ -191,7 +191,7 @@ export default function RegisterScreen() {
 
             <TextInput
               ref={passwordRef}
-              className="rounded-xl border border-line-strong bg-card px-4 py-4 text-ink"
+              className="rounded-2xl border border-line-strong bg-card px-4 py-4 text-ink"
               placeholder="At least 8 characters"
               placeholderTextColor={c.muted}
               value={password}
@@ -211,7 +211,7 @@ export default function RegisterScreen() {
 
             <TextInput
               ref={confirmPasswordRef}
-              className="rounded-xl border border-line-strong bg-card px-4 py-4 text-ink"
+              className="rounded-2xl border border-line-strong bg-card px-4 py-4 text-ink"
               placeholder="Re-enter password"
               placeholderTextColor={c.muted}
               value={confirmPassword}
@@ -225,16 +225,16 @@ export default function RegisterScreen() {
             />
 
             <Pressable
-              className={`mt-7 items-center rounded-xl bg-[#35D07F] py-4 ${
+              className={`mt-7 items-center rounded-full bg-accent py-4 ${
                 loading ? "opacity-70" : ""
               }`}
               onPress={handleRegister}
               disabled={loading}
             >
               {loading ? (
-                <ActivityIndicator color={c.app} />
+                <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text className="font-bold text-[#0B1220]">
+                <Text className="font-bold text-white">
                   Create account
                 </Text>
               )}
@@ -275,10 +275,10 @@ export default function RegisterScreen() {
             </Text>
 
             <Pressable
-              className="mt-5 items-center rounded-xl bg-[#35D07F] py-3"
+              className="mt-5 items-center rounded-full bg-accent py-3"
               onPress={() => setModalVisible(false)}
             >
-              <Text className="font-bold text-[#0B1220]">
+              <Text className="font-bold text-white">
                 OK
               </Text>
             </Pressable>

@@ -1,7 +1,6 @@
 import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Header from "@/components/header";
-import QuickActions from "@/components/quick-actions";
 
 const Index = () => {
   return (
@@ -15,7 +14,6 @@ const Index = () => {
           contentContainerStyle={{ flexGrow: 1 }}
         >
           <Header />
-          <QuickActions/>
         </ScrollView>
       </SafeAreaView>
     </View>

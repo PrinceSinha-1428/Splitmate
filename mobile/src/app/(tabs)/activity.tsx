@@ -1,3 +1,4 @@
+import StatusView from "@/components/status-view";
 import { SkeletonCard } from "@/components/skeleton";
 import { useThemeColors } from "@/context/ThemeContext";
 import React, { useCallback, useState } from "react";
@@ -10,7 +11,7 @@ import {
   ScrollView,
   RefreshControl,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import AppIcon from "@/components/app-icon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import { api } from "@/services/api";
@@ -299,39 +300,22 @@ export default function Activity() {
             ))}
           </View>
         ) : error ? (
-          <View className="items-center rounded-3xl border border-line bg-card px-6 py-10">
-            <Ionicons
-              name="alert-circle-outline"
-              size={32}
-              color={c.danger}
-            />
-            <Text className="mt-3 text-center text-sm text-danger">
-              {error}
-            </Text>
-            <Text
-              className="mt-3 text-sm font-semibold text-accent"
-              onPress={() => loadExpenses()}
-            >
-              Try again
-            </Text>
-          </View>
+          <StatusView
+            card
+            tone="error"
+            icon="cloud-off"
+            title="Couldn't load activity"
+            message={error}
+            actionLabel="Try again"
+            onAction={() => loadExpenses()}
+          />
         ) : expenses.length === 0 ? (
-          <View className="items-center rounded-3xl border border-line bg-card px-6 py-10">
-            <View className="mb-4 h-16 w-16 items-center justify-center rounded-full bg-raised">
-              <Ionicons
-                name="receipt-outline"
-                size={30}
-                color={c.accent}
-              />
-            </View>
-
-            <Text className="text-lg font-bold text-ink">
-              No expenses yet
-            </Text>
-            <Text className="mt-2 text-center text-sm text-muted">
-              Expenses you add will appear here with payer and split details.
-            </Text>
-          </View>
+          <StatusView
+            card
+            icon="receipt-long"
+            title="No expenses yet"
+            message="Expenses you add will appear here with payer and split details."
+          />
         ) : (
           expenses.map((expense) => {
             const totalAmount = toAmount(
@@ -345,6 +329,12 @@ export default function Activity() {
 
             const payerName = getPayerName(expense);
             const participants = expense.participants ?? [];
+
+            // The server refuses to delete an expense once any share is paid,
+            // so the delete button is not offered for those.
+            const hasPaidShare = participants.some(
+              (participant) => participant.paymentStatus === "paid"
+            );
 
             const participantNames = participants.map((participant) => {
               const participantName = participant.user?.name?.trim();
@@ -382,7 +372,7 @@ export default function Activity() {
             return (
               <View
                 key={normalizeId(expense.id)}
-                className="mb-4 rounded-3xl border border-line bg-card p-5"
+                className="mb-3 rounded-3xl border border-line bg-card p-5"
               >
                 <View className="mb-4 flex-row items-start justify-between">
                   <View className="mr-3 flex-1">
@@ -400,7 +390,7 @@ export default function Activity() {
                 </View>
 
                 {expense.notes ? (
-                  <View className="mb-3 rounded-xl bg-raised px-3 py-2">
+                  <View className="mb-3 rounded-2xl bg-raised px-3 py-2">
                     <Text className="text-xs text-muted">Notes</Text>
                     <Text className="mt-1 text-sm text-ink-soft">
                       {expense.notes}
@@ -408,22 +398,46 @@ export default function Activity() {
                   </View>
                 ) : null}
 
-                <View className="mb-3 flex-row items-center">
-                  <Ionicons
-                    name="person-circle-outline"
-                    size={18}
-                    color={c.muted}
-                  />
-                  <Text className="ml-2 flex-1 text-sm text-ink-soft">
-                    Paid by{" "}
-                    <Text className="font-semibold text-ink">
+                <View className="mb-3 flex-row gap-3">
+                  <View className="flex-1 rounded-2xl bg-raised p-3">
+                    <View className="flex-row items-center">
+                      <AppIcon
+                        name="account-circle"
+                        size={16}
+                        color={c.muted}
+                      />
+                      <Text className="ml-1.5 text-xs text-muted">Paid by</Text>
+                    </View>
+                    <Text
+                      numberOfLines={1}
+                      className="mt-1.5 text-base font-bold text-ink"
+                    >
                       {payerName}
                     </Text>
-                  </Text>
+                  </View>
+
+                  <View className="flex-1 rounded-2xl bg-accent/15 p-3">
+                    <View className="flex-row items-center">
+                      <AppIcon
+                        name="pie-chart-outline"
+                        size={16}
+                        color={c.accent}
+                      />
+                      <Text className="ml-1.5 text-xs text-muted">
+                        Your share
+                      </Text>
+                    </View>
+                    <Text
+                      numberOfLines={1}
+                      className="mt-1.5 text-base font-bold text-accent"
+                    >
+                      ₹{formatAmount(yourShare)}
+                    </Text>
+                  </View>
                 </View>
 
-                <View className="mb-4 flex-row items-start">
-                  <Ionicons
+                <View className="flex-row items-start rounded-2xl bg-raised p-3">
+                  <AppIcon
                     name="people-outline"
                     size={18}
                     color={c.muted}
@@ -433,25 +447,21 @@ export default function Activity() {
                   </Text>
                 </View>
 
-                <View className="flex-row items-center justify-between rounded-2xl bg-raised px-4 py-3">
-                  <Text className="text-sm text-ink-soft">
-                    Your share
+                {isCreatedByMe && hasPaidShare ? (
+                  <Text className="mt-3 text-center text-xs text-faint">
+                    A share is already paid, so this expense can no longer be
+                    deleted.
                   </Text>
-                  <Text className="text-base font-bold text-accent">
-                    ₹{formatAmount(yourShare)}
-                  </Text>
-                </View>
-
-                {isCreatedByMe ? (
+                ) : isCreatedByMe ? (
                   <Pressable
                     onPress={() => {
                       setDeleteError("");
                       setExpenseToDelete(expense);
                     }}
-                    className="mt-3 flex-row items-center justify-center rounded-xl border border-red-500/30 bg-red-500/10 py-2.5"
+                    className="mt-3 flex-row items-center justify-center rounded-2xl border border-red-500/30 bg-red-500/10 py-2.5"
                   >
-                    <Ionicons
-                      name="trash-outline"
+                    <AppIcon
+                      name="delete-outline"
                       size={15}
                       color={c.danger}
                     />

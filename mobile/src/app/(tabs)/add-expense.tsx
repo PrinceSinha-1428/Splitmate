@@ -1,3 +1,4 @@
+import StatusView from "@/components/status-view";
 import { SkeletonRow } from "@/components/skeleton";
 import { useThemeColors } from "@/context/ThemeContext";
 import React, { useCallback, useState } from "react";
@@ -11,7 +12,7 @@ import {
   RefreshControl,
   Modal,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import AppIcon from "@/components/app-icon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import { useUser } from "@/context/UserContext";
@@ -192,14 +193,14 @@ export default function AddExpense() {
 
   const noticeIcon =
     notice?.type === "success"
-      ? "checkmark-circle"
+      ? "check-circle"
       : notice?.type === "error"
-      ? "alert-circle"
-      : "information-circle";
+      ? "error"
+      : "info";
 
   const noticeColor =
     notice?.type === "success"
-      ? c.accent
+      ? c.good
       : notice?.type === "error"
       ? c.danger
       : "#60A5FA";
@@ -265,7 +266,7 @@ export default function AddExpense() {
           onChangeText={setDescription}
           placeholder="e.g. Dinner, groceries, taxi"
           placeholderTextColor={c.muted}
-          className="mb-5 rounded-2xl border border-line bg-card px-4 py-4 text-base text-ink"
+          className="mb-5 rounded-3xl border border-line bg-card px-4 py-4 text-base text-ink"
         />
 
         {/* Notes */}
@@ -280,7 +281,7 @@ export default function AddExpense() {
           placeholderTextColor={c.muted}
           multiline
           textAlignVertical="top"
-          className="mb-5 min-h-[100px] rounded-2xl border border-line bg-card px-4 py-4 text-base text-ink"
+          className="mb-5 min-h-[100px] rounded-3xl border border-line bg-card px-4 py-4 text-base text-ink"
         />
 
         {/* Payer */}
@@ -288,9 +289,9 @@ export default function AddExpense() {
           Paid by
         </Text>
 
-        <View className="mb-5 flex-row items-center rounded-2xl border border-line bg-card px-4 py-4">
+        <View className="mb-5 flex-row items-center rounded-3xl border border-line bg-card px-4 py-4">
           <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-raised">
-            <Ionicons
+            <AppIcon
               name="person-outline"
               size={18}
               color={c.inkSoft}
@@ -301,8 +302,8 @@ export default function AddExpense() {
             {user.name || "You"} (You)
           </Text>
 
-          <Ionicons
-            name="checkmark-circle"
+          <AppIcon
+            name="check-circle"
             size={22}
             color={c.accent}
           />
@@ -319,7 +320,7 @@ export default function AddExpense() {
           </Text>
         </View>
 
-        <View className="mb-5 overflow-hidden rounded-2xl border border-line bg-card">
+        <View className="mb-5 overflow-hidden rounded-3xl border border-line bg-card">
           {loadingFriends ? (
             <View accessibilityLabel="Loading friends" className="px-4 py-1">
               {[1, 2, 3].map((item) => (
@@ -327,34 +328,22 @@ export default function AddExpense() {
               ))}
             </View>
           ) : friendsError ? (
-            <View className="items-center px-4 py-6">
-              <Text className="mb-3 text-center text-sm text-danger">
-                {friendsError}
-              </Text>
-
-              <Pressable
-                onPress={loadFriends}
-                className="rounded-xl bg-raised px-4 py-2"
-              >
-                <Text className="font-semibold text-ink">
-                  Try again
-                </Text>
-              </Pressable>
-            </View>
+            <StatusView
+              compact
+              tone="error"
+              icon="cloud-off"
+              title="Couldn't load friends"
+              message={friendsError}
+              actionLabel="Try again"
+              onAction={loadFriends}
+            />
           ) : friends.length === 0 ? (
-            <View className="items-center px-4 py-6">
-              <Ionicons
-                name="people-outline"
-                size={28}
-                color={c.muted}
-              />
-              <Text className="mt-2 text-center text-sm text-muted">
-                You don't have any friends yet.
-              </Text>
-              <Text className="mt-1 text-center text-xs text-faint">
-                Add friends first, then you can split expenses with them.
-              </Text>
-            </View>
+            <StatusView
+              compact
+              icon="people-outline"
+              title="No friends yet"
+              message="Add friends first, then you can split expenses with them."
+            />
           ) : (
             friends.map((friend, index) => {
               const selected = participantIds.includes(friend.id);
@@ -391,8 +380,8 @@ export default function AddExpense() {
                     )}
                   </View>
 
-                  <Ionicons
-                    name={selected ? "checkbox" : "square-outline"}
+                  <AppIcon
+                    name={selected ? "check-box" : "check-box-outline-blank"}
                     size={22}
                     color={selected ? c.accent : c.muted}
                   />
@@ -403,7 +392,7 @@ export default function AddExpense() {
         </View>
 
         {/* Split preview */}
-        <View className="mb-6 rounded-2xl border border-emerald-400/20 bg-emerald-400/10 p-4">
+        <View className="mb-6 rounded-2xl border border-accent/20 bg-accent/10 p-4">
           <View className="flex-row items-center justify-between">
             <Text className="text-sm text-ink-soft">
               Each person's share
@@ -424,21 +413,21 @@ export default function AddExpense() {
         <Pressable
           onPress={saveExpense}
           disabled={isSaving || loadingFriends || friends.length === 0}
-          className={`items-center rounded-2xl py-4 ${
+          className={`items-center rounded-full py-4 ${
             isSaving || loadingFriends || friends.length === 0
-              ? "bg-emerald-400/50"
-              : "bg-emerald-400"
+              ? "bg-accent/50"
+              : "bg-accent"
           }`}
         >
           {isSaving ? (
             <View className="flex-row items-center">
-              <ActivityIndicator color="#0F172A" />
-              <Text className="ml-2 text-base font-bold text-slate-950">
+              <ActivityIndicator color="#FFFFFF" />
+              <Text className="ml-2 text-base font-bold text-white">
                 Saving...
               </Text>
             </View>
           ) : (
-            <Text className="text-base font-bold text-slate-950">
+            <Text className="text-base font-bold text-white">
               Save expense
             </Text>
           )}
@@ -456,7 +445,7 @@ export default function AddExpense() {
         <View className="flex-1 items-center justify-center bg-black/60 px-6">
           <View className="w-full rounded-3xl border border-line-strong bg-card p-6">
             <View className="mb-4 items-center">
-              <Ionicons
+              <AppIcon
                 name={noticeIcon}
                 size={48}
                 color={noticeColor}
@@ -473,9 +462,9 @@ export default function AddExpense() {
 
             <Pressable
               onPress={() => setNotice(null)}
-              className="mt-6 items-center rounded-2xl bg-emerald-400 py-3.5"
+              className="mt-6 items-center rounded-full bg-accent py-3.5"
             >
-              <Text className="font-bold text-slate-950">Okay</Text>
+              <Text className="font-bold text-white">Okay</Text>
             </Pressable>
           </View>
         </View>

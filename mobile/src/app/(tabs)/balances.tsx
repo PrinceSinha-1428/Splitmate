@@ -1,3 +1,4 @@
+import StatusView from "@/components/status-view";
 import { Skeleton, SkeletonRow } from "@/components/skeleton";
 import { useThemeColors } from "@/context/ThemeContext";
 import { useCallback, useMemo, useState } from "react";
@@ -11,7 +12,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import AppIcon from "@/components/app-icon";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api } from "@/services/api";
 
@@ -353,17 +354,17 @@ export default function BalanceScreen() {
           <Skeleton className="h-8 w-36" />
           <Skeleton className="mt-2 h-3 w-52" />
 
-          <View className="mt-6 rounded-3xl border border-line bg-card p-5">
+          <View className="mt-6 min-h-[150px] rounded-3xl border border-line bg-card p-5">
             <Skeleton className="h-3 w-32" />
             <Skeleton className="mt-3 h-8 w-56" />
             <Skeleton className="mt-3 h-3 w-40" />
           </View>
 
-          <View className="mb-6 mt-5 flex-row gap-3">
+          <View className="mb-6 mt-3 flex-row gap-3">
             {[1, 2].map((item) => (
               <View
                 key={item}
-                className="flex-1 rounded-2xl border border-line bg-card p-4"
+                className="flex-1 rounded-3xl border border-line bg-card p-4"
               >
                 <Skeleton className="h-3 w-20" />
                 <Skeleton className="mt-3 h-5 w-24" />
@@ -374,7 +375,7 @@ export default function BalanceScreen() {
           {[1, 2, 3].map((item) => (
             <View
               key={item}
-              className="mb-3 rounded-2xl border border-line bg-card px-4 py-1"
+              className="mb-3 rounded-3xl border border-line bg-card px-4 py-1"
             >
               <SkeletonRow />
             </View>
@@ -433,7 +434,7 @@ export default function BalanceScreen() {
               return (
                 <View
                   key={balance.friend.id}
-                  className="mb-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4"
+                  className="mb-3 rounded-3xl border border-amber-500/40 bg-amber-500/10 p-4"
                 >
                   <Text className="text-sm leading-5 text-ink">
                     <Text className="font-bold">
@@ -452,12 +453,12 @@ export default function BalanceScreen() {
                       onPress={() =>
                         respondToSettlement(balance, "accept")
                       }
-                      className="flex-1 items-center rounded-xl bg-emerald-400 py-3"
+                      className="flex-1 items-center rounded-full bg-accent py-3"
                     >
                       {busy ? (
-                        <ActivityIndicator color="#07111F" />
+                        <ActivityIndicator color="#FFFFFF" />
                       ) : (
-                        <Text className="font-bold text-slate-950">
+                        <Text className="font-bold text-white">
                           Accept
                         </Text>
                       )}
@@ -468,7 +469,7 @@ export default function BalanceScreen() {
                       onPress={() =>
                         respondToSettlement(balance, "reject")
                       }
-                      className="flex-1 items-center rounded-xl border border-line-strong bg-raised py-3"
+                      className="flex-1 items-center rounded-2xl border border-line-strong bg-raised py-3"
                     >
                       <Text className="font-semibold text-ink-soft">
                         Reject
@@ -481,19 +482,15 @@ export default function BalanceScreen() {
           </View>
         ) : null}
 
-        <View className="mb-5 rounded-3xl border border-line bg-card p-5">
-          <Text className="text-sm text-muted">
+        <View className="mb-3 min-h-[150px] justify-between rounded-3xl bg-accent p-5">
+          <Text className="text-sm font-semibold text-white/70">
             Overall net balance
           </Text>
 
           <Text
-            className={`mt-2 text-3xl font-bold ${
-              netBalance > 0
-                ? "text-accent"
-                : netBalance < 0
-                  ? "text-danger"
-                  : "text-ink"
-            }`}
+            className="mt-2 text-3xl font-extrabold text-white"
+            numberOfLines={1}
+            adjustsFontSizeToFit
           >
             {netBalance > 0
               ? `You are owed ${formatAmount(netBalance)}`
@@ -502,16 +499,16 @@ export default function BalanceScreen() {
                 : formatAmount(0)}
           </Text>
 
-          <Text className="mt-2 text-xs text-faint">
+          <Text className="mt-2 text-xs font-medium text-white/70">
             Based on unpaid expense shares
           </Text>
         </View>
 
         <View className="mb-6 flex-row gap-3">
-          <View className="flex-1 rounded-2xl border border-line bg-card p-4">
+          <View className="flex-1 rounded-3xl border border-line bg-card p-4">
             <View className="mb-2 flex-row items-center">
-              <Ionicons
-                name="arrow-down-circle-outline"
+              <AppIcon
+                name="arrow-circle-down"
                 size={18}
                 color={c.danger}
               />
@@ -525,19 +522,19 @@ export default function BalanceScreen() {
             </Text>
           </View>
 
-          <View className="flex-1 rounded-2xl border border-line bg-card p-4">
+          <View className="flex-1 rounded-3xl border border-line bg-card p-4">
             <View className="mb-2 flex-row items-center">
-              <Ionicons
-                name="arrow-up-circle-outline"
+              <AppIcon
+                name="arrow-circle-up"
                 size={18}
-                color={c.accent}
+                color={c.good}
               />
               <Text className="ml-2 text-xs text-muted">
                 You are owed
               </Text>
             </View>
 
-            <Text className="text-lg font-bold text-accent">
+            <Text className="text-lg font-bold text-good">
               {formatAmount(totalOwedToYou)}
             </Text>
           </View>
@@ -555,29 +552,20 @@ export default function BalanceScreen() {
         </View>
 
         {balances.length === 0 ? (
-          <View className="items-center rounded-2xl border border-line bg-card px-5 py-8">
-            <Ionicons
-              name="people-outline"
-              size={34}
-              color={c.muted}
-            />
-
-            <Text className="mt-3 text-center font-semibold text-ink">
-              No friends yet
-            </Text>
-
-            <Text className="mt-1 text-center text-sm text-muted">
-              Add friends and split expenses to see balances here.
-            </Text>
-          </View>
+          <StatusView
+            card
+            icon="people-outline"
+            title="No friends yet"
+            message="Add friends and split expenses to see balances here."
+          />
         ) : (
           balances.map((balance) => (
             <View
               key={balance.friend.id}
-              className="mb-3 rounded-2xl border border-line bg-card p-4"
+              className="mb-3 rounded-3xl border border-line bg-card p-4"
             >
               <View className="flex-row items-center">
-                <View className="h-11 w-11 items-center justify-center rounded-full bg-emerald-500/15">
+                <View className="h-11 w-11 items-center justify-center rounded-2xl bg-accent/15">
                   <Text className="text-base font-bold text-accent">
                     {(balance.friend.name || balance.friend.email || "?")
                       .charAt(0)
@@ -598,7 +586,7 @@ export default function BalanceScreen() {
                 <View className="items-end">
                   {balance.net > 0 ? (
                     <>
-                      <Text className="text-sm font-semibold text-accent">
+                      <Text className="text-sm font-semibold text-good">
                         {formatAmount(balance.net)}
                       </Text>
                       <Text className="mt-0.5 text-xs text-faint">
@@ -629,8 +617,8 @@ export default function BalanceScreen() {
 
               {/* Nothing outstanding either way: the "settled up" label says it all. */}
               {balance.youOwe > 0 || balance.theyOwe > 0 ? (
-                <View className="mt-4 flex-row justify-between border-t border-line pt-3">
-                  <View>
+                <View className="mt-4 flex-row gap-3">
+                  <View className="flex-1 rounded-2xl bg-raised p-3">
                     <Text className="text-xs text-faint">
                       You owe
                     </Text>
@@ -639,11 +627,11 @@ export default function BalanceScreen() {
                     </Text>
                   </View>
 
-                  <View className="items-end">
+                  <View className="flex-1 rounded-2xl bg-raised p-3">
                     <Text className="text-xs text-faint">
                       Owes you
                     </Text>
-                    <Text className="mt-1 text-sm font-medium text-accent">
+                    <Text className="mt-1 text-sm font-medium text-good">
                       {formatAmount(balance.theyOwe)}
                     </Text>
                   </View>
@@ -654,12 +642,12 @@ export default function BalanceScreen() {
                 <Pressable
                   disabled={!!busyFriendId}
                   onPress={() => settleUp(balance)}
-                  className="mt-4 items-center rounded-xl bg-emerald-400 py-3"
+                  className="mt-4 items-center rounded-full bg-accent py-3"
                 >
                   {busyFriendId === balance.friend.id ? (
-                    <ActivityIndicator color="#07111F" />
+                    <ActivityIndicator color="#FFFFFF" />
                   ) : (
-                    <Text className="font-bold text-slate-950">
+                    <Text className="font-bold text-white">
                       Settle {formatAmount(balance.canSettle)}
                     </Text>
                   )}
@@ -706,16 +694,16 @@ export default function BalanceScreen() {
                       <View
                         className={`rounded-full px-2.5 py-1 ${
                           item.status === "paid"
-                            ? "bg-emerald-400/15"
+                            ? "bg-good/15"
                             : item.status === "awaiting"
                               ? "bg-amber-400/15"
-                              : "bg-rose-400/15"
+                              : "bg-danger/15"
                         }`}
                       >
                         <Text
                           className={`text-xs font-semibold ${
                             item.status === "paid"
-                              ? "text-accent"
+                              ? "text-good"
                               : item.status === "awaiting"
                                 ? "text-warn"
                                 : "text-danger"
@@ -751,14 +739,14 @@ export default function BalanceScreen() {
         <View className="flex-1 items-center justify-center bg-black/70 px-6">
           <View className="w-full max-w-sm rounded-3xl border border-line-strong bg-card p-6">
             <View className="mb-5 items-center">
-              <Ionicons
+              <AppIcon
                 name={
                   notice?.type === "error"
-                    ? "alert-circle"
-                    : "checkmark-circle"
+                    ? "error"
+                    : "check-circle"
                 }
                 size={40}
-                color={notice?.type === "error" ? c.danger : c.accent}
+                color={notice?.type === "error" ? c.danger : c.good}
               />
 
               <Text className="mt-3 text-center text-xl font-bold text-ink">
@@ -772,9 +760,9 @@ export default function BalanceScreen() {
 
             <Pressable
               onPress={() => setNotice(null)}
-              className="items-center rounded-2xl bg-emerald-400 py-3.5"
+              className="items-center rounded-full bg-accent py-3.5"
             >
-              <Text className="font-bold text-slate-950">Got it</Text>
+              <Text className="font-bold text-white">Got it</Text>
             </Pressable>
           </View>
         </View>

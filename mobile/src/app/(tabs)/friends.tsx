@@ -1,3 +1,4 @@
+import StatusView from "@/components/status-view";
 import { SkeletonRow } from "@/components/skeleton";
 import { useThemeColors } from "@/context/ThemeContext";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -11,7 +12,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import AppIcon from "@/components/app-icon";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@/services/api";
 
@@ -81,6 +82,11 @@ export default function FriendsScreen() {
   const [sendingRequestId, setSendingRequestId] = useState("");
   const [processingRequestId, setProcessingRequestId] = useState("");
   const [unfriendingId, setUnfriendingId] = useState("");
+  // Unpaid amount between you and each friend, in either direction.
+  // A friend with anything here cannot be unfriended yet.
+  const [pendingByFriend, setPendingByFriend] = useState<
+    Record<string, number>
+  >({});
 
   const [friendToUnfriend, setFriendToUnfriend] = useState<Friend | null>(
     null
@@ -124,6 +130,48 @@ export default function FriendsScreen() {
         .filter((friend) => friend.id && friend.name);
 
       setFriends(normalizedFriends);
+
+      // The server refuses to unfriend someone with unpaid shares; work out
+      // who that is so the button can say so up front. If this fails the
+      // server check still applies.
+      try {
+        const [createdResponse, sharedResponse] = await Promise.all([
+          api.get("/expenses/created-by-me"),
+          api.get("/expenses/shared-with-me"),
+        ]);
+
+        const pending: Record<string, number> = {};
+        const add = (friendId: unknown, value: unknown) => {
+          const id = String(friendId ?? "");
+          const share = Number(value);
+          if (!id || !Number.isFinite(share)) return;
+          pending[id] = (pending[id] ?? 0) + share;
+        };
+
+        for (const expense of getArrayFromResponse<any>(
+          createdResponse.data,
+          "expenses"
+        )) {
+          for (const participant of expense.participants ?? []) {
+            if (participant.paymentStatus !== "paid") {
+              add(participant.userId, participant.shareAmount);
+            }
+          }
+        }
+
+        for (const expense of getArrayFromResponse<any>(
+          sharedResponse.data,
+          "expenses"
+        )) {
+          if (expense.paymentStatus !== "paid") {
+            add(expense.createdByUserId, expense.myShare);
+          }
+        }
+
+        setPendingByFriend(pending);
+      } catch {
+        setPendingByFriend({});
+      }
 
       setIncomingRequests(
         requestRows
@@ -374,8 +422,8 @@ export default function FriendsScreen() {
             </Text>
           </View>
 
-          <View className="h-12 w-12 items-center justify-center rounded-2xl bg-emerald-400/15">
-            <Ionicons name="people" size={22} color={c.accent} />
+          <View className="h-12 w-12 items-center justify-center rounded-2xl bg-accent/15">
+            <AppIcon name="people" size={22} color={c.accent} />
           </View>
         </View>
 
@@ -386,14 +434,14 @@ export default function FriendsScreen() {
                 FRIEND REQUESTS
               </Text>
 
-              <View className="rounded-full bg-emerald-400 px-2.5 py-1">
-                <Text className="text-xs font-bold text-slate-950">
+              <View className="rounded-full bg-accent px-2.5 py-1">
+                <Text className="text-xs font-bold text-white">
                   {incomingRequests.length}
                 </Text>
               </View>
             </View>
 
-            <View className="overflow-hidden rounded-2xl border border-line bg-card">
+            <View className="overflow-hidden rounded-3xl border border-line bg-card">
               {incomingRequests.map((request, index) => {
                 const processing = processingRequestId === request.id;
 
@@ -407,7 +455,7 @@ export default function FriendsScreen() {
                     }`}
                   >
                     <View className="flex-row items-center">
-                      <View className="mr-3 h-11 w-11 items-center justify-center rounded-full bg-emerald-400/15">
+                      <View className="mr-3 h-11 w-11 items-center justify-center rounded-full bg-accent/15">
                         <Text className="text-sm font-bold text-accent">
                           {getInitials(request.sender.name)}
                         </Text>
@@ -427,12 +475,12 @@ export default function FriendsScreen() {
                       <Pressable
                         disabled={processing}
                         onPress={() => respondToRequest(request, "accept")}
-                        className="flex-1 items-center rounded-xl bg-emerald-400 py-3"
+                        className="flex-1 items-center rounded-full bg-accent py-3"
                       >
                         {processing ? (
-                          <ActivityIndicator color="#07111F" />
+                          <ActivityIndicator color="#FFFFFF" />
                         ) : (
-                          <Text className="font-bold text-slate-950">
+                          <Text className="font-bold text-white">
                             Accept
                           </Text>
                         )}
@@ -441,7 +489,7 @@ export default function FriendsScreen() {
                       <Pressable
                         disabled={processing}
                         onPress={() => respondToRequest(request, "decline")}
-                        className="flex-1 items-center rounded-xl border border-line-strong bg-raised py-3"
+                        className="flex-1 items-center rounded-2xl border border-line-strong bg-raised py-3"
                       >
                         <Text className="font-semibold text-ink-soft">
                           Reject
@@ -456,8 +504,8 @@ export default function FriendsScreen() {
         )}
 
         <View className="mb-6">
-          <View className="flex-row items-center rounded-2xl border border-line bg-card px-4">
-            <Ionicons name="search-outline" size={18} color={c.muted} />
+          <View className="flex-row items-center rounded-3xl border border-line bg-card px-4">
+            <AppIcon name="search" size={18} color={c.muted} />
 
             <TextInput
               value={search}
@@ -480,7 +528,7 @@ export default function FriendsScreen() {
                 onPress={() => setSearch("")}
                 hitSlop={10}
               >
-                <Ionicons name="close-circle" size={18} color={c.muted} />
+                <AppIcon name="cancel" size={18} color={c.muted} />
               </Pressable>
             ) : null}
           </View>
@@ -499,7 +547,7 @@ export default function FriendsScreen() {
                 PEOPLE YOU CAN ADD
               </Text>
 
-              <View className="overflow-hidden rounded-2xl border border-line bg-card">
+              <View className="overflow-hidden rounded-3xl border border-line bg-card">
                 {searchResults.map((user, index) => (
                   <View
                     key={user.id}
@@ -509,7 +557,7 @@ export default function FriendsScreen() {
                         : ""
                     }`}
                   >
-                    <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-emerald-400/15">
+                    <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-accent/15">
                       <Text className="text-sm font-bold text-accent">
                         {getInitials(user.name)}
                       </Text>
@@ -533,12 +581,12 @@ export default function FriendsScreen() {
                     <Pressable
                       onPress={() => sendFriendRequest(user)}
                       disabled={sendingRequestId === user.id}
-                      className="ml-3 rounded-xl bg-emerald-400 px-4 py-2"
+                      className="ml-3 rounded-full bg-accent px-4 py-2"
                     >
                       {sendingRequestId === user.id ? (
-                        <ActivityIndicator color="#07111F" />
+                        <ActivityIndicator color="#FFFFFF" />
                       ) : (
-                        <Text className="text-xs font-bold text-slate-950">
+                        <Text className="text-xs font-bold text-white">
                           Add
                         </Text>
                       )}
@@ -561,59 +609,34 @@ export default function FriendsScreen() {
         {loading ? (
           <View
             accessibilityLabel="Loading friends"
-            className="rounded-2xl border border-line bg-card px-4 py-1"
+            className="rounded-3xl border border-line bg-card px-4 py-1"
           >
             {[1, 2, 3, 4].map((item) => (
               <SkeletonRow key={item} />
             ))}
           </View>
         ) : errorMessage ? (
-          <View className="items-center rounded-2xl border border-line bg-card px-5 py-8">
-            <Ionicons
-              name="cloud-offline-outline"
-              size={30}
-              color={c.muted}
-            />
-
-            <Text className="mt-3 text-center text-base font-semibold text-ink">
-              Could not load friends
-            </Text>
-
-            <Text className="mt-2 text-center text-sm text-muted">
-              {errorMessage}
-            </Text>
-
-            <Pressable
-              onPress={loadFriends}
-              className="mt-5 rounded-xl bg-emerald-400 px-5 py-3"
-            >
-              <Text className="font-semibold text-slate-950">Try again</Text>
-            </Pressable>
-          </View>
+          <StatusView
+            card
+            tone="error"
+            icon="cloud-off"
+            title="Could not load friends"
+            message={errorMessage}
+            actionLabel="Try again"
+            onAction={loadFriends}
+          />
         ) : filteredFriends.length === 0 ? (
-          <View className="items-center py-12">
-            <View className="h-16 w-16 items-center justify-center rounded-full bg-raised">
-              <Ionicons
-                name="people-outline"
-                size={28}
-                color={c.muted}
-              />
-            </View>
-
-            <Text className="mt-4 text-base font-semibold text-ink">
-              {search
-                ? "No friends found"
-                : "No friends yet"}
-            </Text>
-
-            <Text className="mt-1 text-center text-sm text-muted">
-              {search
+          <StatusView
+            icon={search ? "search" : "people-outline"}
+            title={search ? "No friends found" : "No friends yet"}
+            message={
+              search
                 ? "Try another name"
-                : "Add friends to start sharing expenses"}
-            </Text>
-          </View>
+                : "Add friends to start sharing expenses"
+            }
+          />
         ) : (
-          <View className="overflow-hidden rounded-2xl border border-line bg-card">
+          <View className="overflow-hidden rounded-3xl border border-line bg-card">
             {filteredFriends.map((friend, index) => (
               <View
                 key={friend.id}
@@ -623,7 +646,7 @@ export default function FriendsScreen() {
                     : ""
                 }`}
               >
-                <View className="mr-3 h-12 w-12 items-center justify-center rounded-full bg-emerald-400/15">
+                <View className="mr-3 h-12 w-12 items-center justify-center rounded-full bg-accent/15">
                   <Text className="text-sm font-bold text-accent">
                     {getInitials(friend.name)}
                   </Text>
@@ -645,26 +668,47 @@ export default function FriendsScreen() {
                   </Text>
                 </View>
 
-                <Pressable
-                  onPress={() => setFriendToUnfriend(friend)}
-                  disabled={unfriendingId === friend.id}
-                  className="ml-3 flex-row items-center rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2"
-                >
-                  {unfriendingId === friend.id ? (
-                    <ActivityIndicator color={c.danger} />
-                  ) : (
-                    <>
-                      <Ionicons
-                        name="person-remove-outline"
-                        size={15}
-                        color={c.danger}
-                      />
-                      <Text className="ml-1.5 text-xs font-semibold text-danger">
-                        Unfriend
-                      </Text>
-                    </>
-                  )}
-                </Pressable>
+                {pendingByFriend[friend.id] > 0 ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Settle up with ${friend.name} before unfriending`}
+                    onPress={() =>
+                      setNotice({
+                        title: "Settle up first",
+                        message: `You and ${friend.name} still have ₹${pendingByFriend[
+                          friend.id
+                        ].toFixed(2)} unsettled. Clear it from Balances, then you can unfriend them.`,
+                        type: "error",
+                      })
+                    }
+                    className="ml-3 rounded-2xl border border-line-strong bg-raised px-3 py-2"
+                  >
+                    <Text className="text-xs font-semibold text-muted">
+                      Settle first
+                    </Text>
+                  </Pressable>
+                ) : (
+                  <Pressable
+                    onPress={() => setFriendToUnfriend(friend)}
+                    disabled={unfriendingId === friend.id}
+                    className="ml-3 flex-row items-center rounded-2xl border border-red-500/30 bg-red-500/10 px-3 py-2"
+                  >
+                    {unfriendingId === friend.id ? (
+                      <ActivityIndicator color={c.danger} />
+                    ) : (
+                      <>
+                        <AppIcon
+                          name="person-remove"
+                          size={15}
+                          color={c.danger}
+                        />
+                        <Text className="ml-1.5 text-xs font-semibold text-danger">
+                          Unfriend
+                        </Text>
+                      </>
+                    )}
+                  </Pressable>
+                )}
               </View>
             ))}
           </View>
@@ -683,8 +727,8 @@ export default function FriendsScreen() {
           <View className="w-full max-w-sm rounded-3xl border border-line-strong bg-card p-6">
             <View className="mb-5 items-center">
               <View className="h-16 w-16 items-center justify-center rounded-2xl bg-red-400/15">
-                <Ionicons
-                  name="person-remove-outline"
+                <AppIcon
+                  name="person-remove"
                   size={32}
                   color={c.danger}
                 />
@@ -743,18 +787,18 @@ export default function FriendsScreen() {
                 className={`h-16 w-16 items-center justify-center rounded-2xl ${
                   notice?.type === "error"
                     ? "bg-red-400/15"
-                    : "bg-emerald-400/15"
+                    : "bg-good/15"
                 }`}
               >
-                <Ionicons
+                <AppIcon
                   name={
                     notice?.type === "error"
-                      ? "alert-circle"
-                      : "checkmark-circle"
+                      ? "error"
+                      : "check-circle"
                   }
                   size={34}
                   color={
-                    notice?.type === "error" ? c.danger : c.accent
+                    notice?.type === "error" ? c.danger : c.good
                   }
                 />
               </View>
@@ -770,9 +814,9 @@ export default function FriendsScreen() {
 
             <Pressable
               onPress={() => setNotice(null)}
-              className="items-center rounded-2xl bg-emerald-400 py-3.5"
+              className="items-center rounded-full bg-accent py-3.5"
             >
-              <Text className="font-bold text-slate-950">Got it</Text>
+              <Text className="font-bold text-white">Got it</Text>
             </Pressable>
           </View>
         </View>

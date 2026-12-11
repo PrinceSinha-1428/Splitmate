@@ -7,6 +7,9 @@ import { UserProvider, useUser } from "@/context/UserContext";
 import { ThemeProvider, useTheme } from "@/context/ThemeContext";
 import "../../global.css";
 
+// Same colour as the native splash in app.json, so the hand-over is seamless.
+const SPLASH_BACKGROUND = "#F3EFFF";
+
 function RootNavigator() {
   const { user, loading } = useUser();
   const router = useRouter();
@@ -29,12 +32,19 @@ function RootNavigator() {
 
   if (loading) {
     return (
-      // Full-screen branded splash shown after the native splash hides.
-      <View style={{ flex: 1, backgroundColor: "#01282B" }}>
+      // Matches the native splash: the logo centred on the brand backdrop.
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: SPLASH_BACKGROUND,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
         <Image
           source={require("../../assets/images/splash-icon.png")}
-          resizeMode="cover"
-          style={{ width: "100%", height: "100%" }}
+          resizeMode="contain"
+          style={{ width: 140, height: 140 }}
         />
       </View>
     );

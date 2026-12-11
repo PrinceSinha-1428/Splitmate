@@ -24,6 +24,7 @@ module.exports = {
         faint: token("faint"),
         accent: token("accent"),
         danger: token("danger"),
+        good: token("good"),
         warn: token("warn"),
       },
     },
